@@ -1,6 +1,6 @@
-Developer: Adithya Wijaya
+**Developer: Adithya Wijaya**
 
-Full Release:
+**Full Release:**
 - add create, delete, update licenses
 - add Web Admin
 - add API UI
