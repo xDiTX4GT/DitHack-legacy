@@ -1,4 +1,6 @@
-Full Release
+Developer: Adithya Wijaya
+
+Full Release:
 - add create, delete, update licenses
 - add Web Admin
 - add API UI
@@ -6,3 +8,33 @@ Full Release
 - SPA Style
 - 24/04/2026 end of service Backend (Railway)
 - Fix some bugs
+
+**Server List:**
+
+Main Server
+
+    - DitHack
+        javascript: (function () {let s = document.createElement("script");s.src = "https://dithack.vercel.app/DitHack.js?v=" + Date.now();document.head.appendChild(s);})();
+
+Backup Server
+
+    - DitHack 
+        javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitHack-ORIGIN.js?v=" + Date.now();document.head.appendChild(s);})();
+
+    - DitHack Serverless
+        javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitHack-ORIserverless.js?v=" + Date.now();document.head.appendChild(s);})();
+
+    - DitCheat
+        javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitCheat.js?v=" + Date.now();document.head.appendChild(s);})();
+
+    - DitByPass
+        javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitByPass.js?v=" + Date.now();document.head.appendChild(s);})();
+
+Token Server
+
+    - Main
+        https://dithack.vercel.app/xditt4gt.json
+
+    - Backup
+        https://adithyawijaya.github.io/DitExamScript/xditt4gt.json
+        
