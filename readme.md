@@ -9,11 +9,11 @@
 - Fix some bugs
 - add server list
 
-## Server List
+## Server List:
 
 ### Main Server
 
-**DitHack**
+**DitHack:**
 ```javascript
 javascript:(function () {
   let s = document.createElement("script");
@@ -24,7 +24,7 @@ javascript:(function () {
 
 ### Backup Server
 
-**DitHack**
+**DitHack:**
 ```javascript
 javascript:(function () {
   let s = document.createElement("script");
@@ -33,7 +33,7 @@ javascript:(function () {
 })();
 ```
 
-**DitHack Serverless**
+**DitHack Serverless:**
 ```javascript
 javascript:(function () {
   let s = document.createElement("script");
@@ -42,7 +42,7 @@ javascript:(function () {
 })();
 ```
 
-**DitCheat**
+**DitCheat:**
 ```javascript
 javascript:(function () {
   let s = document.createElement("script");
@@ -51,7 +51,7 @@ javascript:(function () {
 })();
 ```
 
-**DitByPass**
+**DitByPass:**
 ```javascript
 javascript:(function () {
   let s = document.createElement("script");
@@ -62,12 +62,12 @@ javascript:(function () {
 
 ### Token Server
 
-**Main**
+**Main:**
 ```
 https://dithack.vercel.app/xditt4gt.json
 ```
 
-**Backup**
+**Backup:**
 ```
 https://adithyawijaya.github.io/DitExamScript/xditt4gt.json
 ```
