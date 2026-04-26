@@ -13,28 +13,28 @@
 
 Main Server
 
-    - DitHack
+    DitHack
         javascript: (function () {let s = document.createElement("script");s.src = "https://dithack.vercel.app/DitHack.js?v=" + Date.now();document.head.appendChild(s);})();
 
 Backup Server
 
-    - DitHack 
+    DitHack 
         javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitHack-ORIGIN.js?v=" + Date.now();document.head.appendChild(s);})();
 
-    - DitHack Serverless
+    DitHack Serverless
         javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitHack-ORIserverless.js?v=" + Date.now();document.head.appendChild(s);})();
 
-    - DitCheat
+    DitCheat
         javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitCheat.js?v=" + Date.now();document.head.appendChild(s);})();
 
-    - DitByPass
+    DitByPass
         javascript: (function () {let s = document.createElement("script");s.src = "https://adithyawijaya.github.io/DitExamScript/DitByPass.js?v=" + Date.now();document.head.appendChild(s);})();
 
 Token Server
 
-    - Main
+    Main
         https://dithack.vercel.app/xditt4gt.json
 
-    - Backup
+    Backup
         https://adithyawijaya.github.io/DitExamScript/xditt4gt.json
         
