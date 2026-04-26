@@ -1,52 +1,52 @@
 {
   "licenses": [
     {
-    "code": "AW-4TM1N",
-    "owner": "Super User",
-    "expired": "2026-05-31",
-    "active": "True"
-  },
-  {
-    "code": "AC",
-    "owner": "Admin Test1",
-    "expired": "2026-04-30",
-    "active": "True"
-  },
-  {
-    "code": "EX",
-    "owner": "Admin Test2",
-    "expired": "2026-04-23",
-    "active": "True"
-  },
-  {
-    "code": "OF",
-    "owner": "Admin Test3",
-    "expired": "2026-04-29",
-    "active": "False"
-  },
-  {
-    "code": "EXOF",
-    "owner": "Admin Test4",
-    "expired": "2026-04-20",
-    "active": "False"
-  },
-  {
-    "code": "DH-DEMO",
-    "owner": "Tester",
-    "expired": "2026-04-30",
-    "active": "True"
-  },
-  {
-    "code": "DH-L41ZZ",
-    "owner": "Laizz",
-    "expired": "2026-04-30",
-    "active": "True"
-  },
-  {
-    "code": "DH-OKEP",
-    "owner": "Okep Mantap",
-    "expired": "2026-11-10",
-    "active": "True"
-  }
+      "code": "AW-4TM1N",
+      "owner": "Super User",
+      "expired": "2026-05-31",
+      "active": "true"
+    },
+    {
+      "code": "AC",
+      "owner": "Admin Test1",
+      "expired": "2026-04-30",
+      "active": "true"
+    },
+    {
+      "code": "EX",
+      "owner": "Admin Test2",
+      "expired": "2026-04-23",
+      "active": "true"
+    },
+    {
+      "code": "OF",
+      "owner": "Admin Test3",
+      "expired": "2026-04-29",
+      "active": "false"
+    },
+    {
+      "code": "EXOF",
+      "owner": "Admin Test4",
+      "expired": "2026-04-20",
+      "active": "false"
+    },
+    {
+      "code": "DH-DEMO",
+      "owner": "Tester",
+      "expired": "2026-04-30",
+      "active": "true"
+    },
+    {
+      "code": "DH-L41ZZ",
+      "owner": "Laizz",
+      "expired": "2026-04-30",
+      "active": "true"
+    },
+    {
+      "code": "DH-OKEP",
+      "owner": "Okep Mantap",
+      "expired": "2026-11-10",
+      "active": "true"
+    }
   ]
 }
