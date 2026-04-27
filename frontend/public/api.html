@@ -131,6 +131,29 @@
         box-shadow: 0 0 20px #059669;
       }
 
+      .status-off {
+        background: red;
+        box-shadow: 0 0 15px red;
+      }
+
+      .check-btn {
+        margin-top: 1.5rem;
+        padding: 0.8rem 1.5rem;
+        border-radius: 12px;
+        border: none;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        background: #a855f7;
+        color: white;
+        transition: 0.2s;
+      }
+
+      .check-btn:hover {
+        background: #9333ea;
+        transform: scale(1.05);
+      }
+
       footer {
         padding: 2rem;
         text-align: center;
@@ -244,13 +267,50 @@
 
       <div class="status-card" style="margin-bottom: 0">
         <div class="status-indicator">
-          <div class="status-dot status-on"></div>
-          <span>API ON</span>
+          <div id="dot" class="status-dot"></div>
+          <span id="status">Checking...</span>
         </div>
       </div>
+      <button onclick="checkStatus()" class="check-btn">Cek Status API</button>
       <footer>
         <p>© 2026 DIT API. Made with ❤️</p>
       </footer>
     </div>
+    <script>
+      async function checkStatus() {
+        const text = document.getElementById("status");
+        const dot = document.getElementById("dot");
+
+        text.innerText = "Checking...";
+
+        try {
+          const res = await fetch("http://localhost:8000/status");
+          const data = await res.json();
+
+          if (data.ok === true) {
+            text.innerText = "API ON";
+            text.style.color = "#10b981";
+
+            dot.classList.remove("status-off");
+            dot.classList.add("status-on");
+          } else {
+            text.innerText = "API OFF";
+            text.style.color = "red";
+
+            dot.classList.remove("status-on");
+            dot.classList.add("status-off");
+          }
+        } catch (err) {
+          text.innerText = "ERROR";
+          text.style.color = "orange";
+
+          dot.classList.remove("status-on");
+          dot.classList.add("status-off");
+        }
+      }
+      window.addEventListener("load", checkStatus);
+      checkStatus();
+      
+    </script>
   </body>
 </html>

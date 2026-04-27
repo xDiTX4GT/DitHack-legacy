@@ -280,3 +280,14 @@ def proxy_kahoot(
         raise HTTPException(status_code=500, detail="Gagal ambil data")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
+    
+@app.get("/status")
+def status():
+    try:
+        res = requests.get(
+            "https://api.quizit.online/quizizz?pin=60492210",
+            timeout=5
+        )
+        return {"ok": res.status_code == 200}
+    except:
+        return {"ok": False}
