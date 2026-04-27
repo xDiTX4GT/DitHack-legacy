@@ -65,6 +65,8 @@
         flex-direction: column;
         justify-content: center;
         align-items: center;
+        animation: fadeInUp 1s ease-out;
+        animation-fill-mode: both;
       }
 
       h1 {
@@ -99,7 +101,6 @@
       .status-card {
         background: rgba(255, 255, 255, 0.1);
         backdrop-filter: blur(20px);
-        border: 2px solid #fbbf24;
         border-radius: 20px;
         padding: 1.5rem;
         margin-bottom: 3rem;
@@ -107,6 +108,22 @@
         z-index: 2;
         position: relative;
         min-width: 300px;
+      }
+
+      .status-card.off {
+        border: 2px solid red;
+      }
+
+      .status-card.on {
+        border: 2px solid #10b981;
+      }
+
+      .status-card.error {
+        border: 2px solid orange;
+      }
+
+      .status-card {
+        transition: border 0.3s ease;
       }
 
       .status-indicator {
@@ -228,11 +245,6 @@
         }
       }
 
-      .hero {
-        animation: fadeInUp 1s ease-out;
-        animation-fill-mode: both;
-      }
-
       h1 {
         animation: fadeInUp 1s ease-out 0.2s both;
         opacity: 0;
@@ -265,10 +277,10 @@
       </h1>
       <p class="subtitle">Cek status API.</p>
 
-      <div class="status-card" style="margin-bottom: 0">
+      <div id="card" class="status-card" style="margin-bottom: 0">
         <div class="status-indicator">
-          <div id="dot" class="status-dot"></div>
-          <span id="status">Checking...</span>
+          <div id="dot" class="status-dot status-off"></div>
+          <span id="status">Belum dicek</span>
         </div>
       </div>
       <button onclick="checkStatus()" class="check-btn">Cek Status API</button>
@@ -278,35 +290,47 @@
     </div>
     <script>
       async function checkStatus() {
+        const btn = document.querySelector(".check-btn");
         const text = document.getElementById("status");
         const dot = document.getElementById("dot");
+        const card = document.getElementById("card");
+
+        btn.disabled = true;
+        btn.innerText = "Checking...";
 
         text.innerText = "Checking...";
+        text.style.color = "white";
 
         try {
           const res = await fetch("/status");
           const data = await res.json();
 
-          if (data.ok === true) {
+          dot.classList.remove("status-on", "status-off");
+          card.classList.remove("on", "off", "error");
+
+          if (data.ok === true || data.status === "ON") {
             text.innerText = "API ON";
             text.style.color = "#10b981";
 
-            dot.classList.remove("status-off");
             dot.classList.add("status-on");
+            card.classList.add("on");
           } else {
             text.innerText = "API OFF";
             text.style.color = "red";
 
-            dot.classList.remove("status-on");
             dot.classList.add("status-off");
+            card.classList.add("off");
           }
-        } catch (err) {
+        } catch {
           text.innerText = "ERROR";
           text.style.color = "orange";
 
-          dot.classList.remove("status-on");
           dot.classList.add("status-off");
+          card.classList.add("error");
         }
+
+        btn.disabled = false;
+        btn.innerText = "Cek Status API";
       }
       window.addEventListener("load", checkStatus);
     </script>
