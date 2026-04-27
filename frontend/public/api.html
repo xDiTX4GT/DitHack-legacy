@@ -284,7 +284,7 @@
         text.innerText = "Checking...";
 
         try {
-          const res = await fetch("http://localhost:8000/status");
+          const res = await fetch("/status");
           const data = await res.json();
 
           if (data.ok === true) {
