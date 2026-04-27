@@ -285,7 +285,7 @@ def proxy_kahoot(
 def status():
     try:
         res = requests.get(
-            "https://api.quizit.online/quizizz?pin=60492210",
+            "https://api.quizit.online/quizizz?pin=6049221",
             timeout=5
         )
         return {"ok": res.status_code == 200}
