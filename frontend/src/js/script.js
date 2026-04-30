@@ -64,28 +64,44 @@ function copyScript() {
   const copyText = copyBtn.querySelector(".copy-text");
   const copyIcon = copyBtn.querySelector(".copy-icon");
 
-  navigator.clipboard
-    .writeText(scriptCode)
-    .then(() => {
-      copyText.textContent = "Tersalin! ✓";
-      copyBtn.classList.add("copied");
+  function onSuccess() {
+    copyText.textContent = "Tersalin! ✓";
+    copyBtn.classList.add("copied");
+    setTimeout(() => {
+      copyText.textContent = "Salin Script";
+      copyIcon.innerHTML = '<i class="fas fa-copy"></i>';
+      copyBtn.classList.remove("copied");
+    }, 2000);
+  }
 
-      setTimeout(() => {
-        copyText.textContent = "Salin Script";
-        copyIcon.innerHTML = '<i class="fas fa-copy"></i>';
-        copyBtn.classList.remove("copied");
-      }, 2000);
-    })
-    .catch(() => {
-      copyText.textContent = "Gagal!";
-      copyBtn.classList.add("error");
+  function onError() {
+    copyText.textContent = "Gagal!";
+    copyBtn.classList.add("error");
+    setTimeout(() => {
+      copyText.textContent = "Salin Script";
+      copyIcon.innerHTML = '<i class="fas fa-copy"></i>';
+      copyBtn.classList.remove("error");
+    }, 2000);
+  }
 
-      setTimeout(() => {
-        copyText.textContent = "Salin Script";
-        copyIcon.innerHTML = '<i class="fas fa-copy"></i>';
-        copyBtn.classList.remove("error");
-      }, 2000);
-    });
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(scriptCode).then(onSuccess).catch(onError);
+  } else {
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = scriptCode;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const success = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      success ? onSuccess() : onError();
+    } catch (err) {
+      onError();
+    }
+  }
 }
 
 window.addEventListener("scroll", () => {
