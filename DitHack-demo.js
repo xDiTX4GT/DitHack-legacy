@@ -504,9 +504,10 @@
     });
 
     // Header
-    const header = document.createElement("div");
+    const header = document.createElement("div"); // ← tambahkan baris ini
     Object.assign(header.style, {
       height: isMobile ? "40px" : "44px",
+      minHeight: isMobile ? "40px" : "44px",
       backgroundColor: "#4b4bfF",
       color: "white",
       display: "flex",
@@ -520,7 +521,10 @@
 
     const title = document.createElement("span");
     title.textContent = "DitHack!";
-    title.style.fontSize = isMobile ? "14px" : "16px";
+    title.style.cssText = `
+    font-size: ${isMobile ? "14px" : "16px"};
+    flex: 1;
+`;
     header.appendChild(title);
 
     const controls = document.createElement("div");
@@ -1217,7 +1221,7 @@
       const isMobile = window.innerWidth <= 768;
       if (isMinimized) {
         content.style.display = "none";
-        container.style.height = isMobile ? "36px" : "40px";
+        container.style.height = isMobile ? "40px" : "44px";
         minimizeBtn.textContent = "▢";
       } else {
         content.style.display = "block";
