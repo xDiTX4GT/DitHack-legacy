@@ -1218,7 +1218,7 @@
       if (isMinimized) {
         content.style.display = "none";
         container.style.height = isMobile ? "36px" : "40px";
-        minimizeBtn.textContent = "□";
+        minimizeBtn.textContent = "▢";
       } else {
         content.style.display = "block";
         container.style.height = isMobile ? "auto" : "500px";
