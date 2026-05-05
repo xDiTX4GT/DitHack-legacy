@@ -24,7 +24,7 @@ javascript: (function () {
 })();
 ```
 
-**DitHack:**
+**DitHack Demo:**
 
 ```javascript
 javascript: (function () {
