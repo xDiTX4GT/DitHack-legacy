@@ -11,7 +11,7 @@
   async function validateLicense(licenseCode) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/check/${licenseCode}`,
+        `http://localhost:8000/check/${licenseCode}`,
       );
 
       if (response.status === 404) {
@@ -27,12 +27,10 @@
       const expiryDate = new Date(data.expired);
       const now = new Date();
 
-      // ❌ tidak aktif
       if (!data.active) {
         return { valid: false, message: "Token tidak aktif!" };
       }
 
-      // ❌ expired
       if (expiryDate < now) {
         return {
           valid: false,
@@ -40,7 +38,6 @@
         };
       }
 
-      // ✅ valid
       return {
         valid: true,
         message: "Selamat datang " + data.owner + "!",
@@ -55,16 +52,12 @@
     }
   }
 
-  // Create license modal GUI
   function createLicenseModal() {
-    // Remove existing modal if any
     const existingModal = document.getElementById("dithack-license-modal");
     if (existingModal) existingModal.remove();
 
-    // Detect mobile
     const isMobile = window.innerWidth <= 480;
 
-    // Dynamic sizing based on device
     const padding = isMobile ? "16px" : "20px";
     const titleSize = isMobile ? "18px" : "20px";
     const fontSize = isMobile ? "12px" : "13px";
@@ -92,12 +85,10 @@
             border: 1px solid #ddd !important; height: auto !important; min-height: auto !important;
         `;
 
-    // Title
     const title = document.createElement("h2");
     title.textContent = "DitHack!";
     title.style.cssText = `color: #333 !important; margin: 0 0 ${titleMarginBottom} 0 !important; font-size: ${titleSize} !important; font-weight: bold !important;`;
 
-    // License input
     const input = document.createElement("input");
     input.type = "text";
     input.id = "dithack-license-input";
@@ -109,12 +100,10 @@
             box-sizing: border-box !important; margin-bottom: ${marginBottom} !important; text-align: center !important;
         `;
 
-    // Message area
     const message = document.createElement("div");
     message.id = "dithack-license-message";
     message.style.cssText = `color: #d00 !important; font-size: ${fontSize} !important; margin-top: ${messageMarginTop} !important; min-height: 20px !important;`;
 
-    // Submit button
     const submitBtn = document.createElement("button");
     submitBtn.textContent = "Login";
     submitBtn.id = "dithack-license-submit";
@@ -125,7 +114,6 @@
             cursor: pointer !important;
         `;
 
-    // Info text
     const infoText = document.createElement("p");
     infoText.innerHTML =
       'Belum punya token? <a href="https://dithack.vercel.app" target="_blank" style="color: #4b4bfF; text-decoration: none;">Beli di sini</a>';
@@ -139,7 +127,6 @@
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 
-    // Handle submit
     submitBtn.onclick = async () => {
       const code = input.value.trim();
       if (!code) {
@@ -164,7 +151,6 @@
 
         setTimeout(() => {
           overlay.remove();
-          // Initialize main app after valid license
           initMainApp();
         }, 1500);
       } else {
@@ -176,25 +162,18 @@
       }
     };
 
-    // Enter key support
     input.addEventListener("keypress", (e) => {
       if (e.key === "Enter") {
         submitBtn.click();
       }
     });
 
-    // Focus input
     setTimeout(() => input.focus(), 100);
 
     return overlay;
   }
 
-  // Check license on startup - always require input
   function checkLicense() {
-    // Sengaja selalu tampilkan modal setiap kali script dijalankan.
-    // localStorage.setItem("auth") hanya dipakai untuk menyimpan token
-    // agar bisa dipakai di header Authorization saat fetch API,
-    // BUKAN untuk skip validasi login.
     createLicenseModal();
   }
 
@@ -220,102 +199,24 @@
     "contextmenu",
   ];
 
-  // Page Visibility API & blur/focus Events
-  Object.defineProperty(document, "hidden", {
-    get: function () {
-      return false;
-    },
-    configurable: false,
-  });
-  Object.defineProperty(document, "visibilityState", {
-    get: function () {
-      return "visible";
-    },
-    configurable: false,
-  });
-  Object.defineProperty(document, "onvisibilitychange", {
-    get: function () {
-      return null;
-    },
-    set: function () {},
-    configurable: false,
-  });
-  Object.defineProperty(window, "onfocus", {
-    get: function () {
-      return function () {};
-    },
-    set: function () {},
-    configurable: false,
-  });
-  Object.defineProperty(window, "onblur", {
-    get: function () {
-      return function () {};
-    },
-    set: function () {},
-    configurable: false,
-  });
-  Object.defineProperty(window, "onresize", {
-    get: function () {
-      return function () {};
-    },
-    set: function () {},
-    configurable: false,
-  });
+  Object.defineProperty(document, "hidden", { get: function () { return false; }, configurable: false });
+  Object.defineProperty(document, "visibilityState", { get: function () { return "visible"; }, configurable: false });
+  Object.defineProperty(document, "onvisibilitychange", { get: function () { return null; }, set: function () {}, configurable: false });
+  Object.defineProperty(window, "onfocus", { get: function () { return function () {}; }, set: function () {}, configurable: false });
+  Object.defineProperty(window, "onblur", { get: function () { return function () {}; }, set: function () {}, configurable: false });
+  Object.defineProperty(window, "onresize", { get: function () { return function () {}; }, set: function () {}, configurable: false });
 
-  // Mock window dimensions
   let mockWidth = window.innerWidth;
   let mockHeight = window.innerHeight;
 
-  Object.defineProperty(window, "innerWidth", {
-    get: function () {
-      return mockWidth;
-    },
-    configurable: true,
-  });
-  Object.defineProperty(window, "innerHeight", {
-    get: function () {
-      return mockHeight;
-    },
-    configurable: true,
-  });
-  Object.defineProperty(window, "outerWidth", {
-    get: function () {
-      return mockWidth;
-    },
-    configurable: true,
-  });
-  Object.defineProperty(window, "outerHeight", {
-    get: function () {
-      return mockHeight;
-    },
-    configurable: true,
-  });
-
-  // Screen properties
-  Object.defineProperty(screen, "width", {
-    get: function () {
-      return 1920;
-    },
-    configurable: true,
-  });
-  Object.defineProperty(screen, "height", {
-    get: function () {
-      return 1080;
-    },
-    configurable: true,
-  });
-  Object.defineProperty(screen, "availWidth", {
-    get: function () {
-      return 1920;
-    },
-    configurable: true,
-  });
-  Object.defineProperty(screen, "availHeight", {
-    get: function () {
-      return 1040;
-    },
-    configurable: true,
-  });
+  Object.defineProperty(window, "innerWidth", { get: function () { return mockWidth; }, configurable: true });
+  Object.defineProperty(window, "innerHeight", { get: function () { return mockHeight; }, configurable: true });
+  Object.defineProperty(window, "outerWidth", { get: function () { return mockWidth; }, configurable: true });
+  Object.defineProperty(window, "outerHeight", { get: function () { return mockHeight; }, configurable: true });
+  Object.defineProperty(screen, "width", { get: function () { return 1920; }, configurable: true });
+  Object.defineProperty(screen, "height", { get: function () { return 1080; }, configurable: true });
+  Object.defineProperty(screen, "availWidth", { get: function () { return 1920; }, configurable: true });
+  Object.defineProperty(screen, "availHeight", { get: function () { return 1040; }, configurable: true });
 
   window.setMockDimensions = function (width, height) {
     mockWidth = width;
@@ -323,140 +224,37 @@
     console.log("[Bypass] Mock dimensions set to: " + width + "x" + height);
   };
 
-  // Full Screen Detection Bypass
-  Object.defineProperty(document, "fullscreenElement", {
-    get: function () {
-      return document.createElement("div");
-    },
-    configurable: false,
-  });
-  Object.defineProperty(document, "fullscreenEnabled", {
-    get: function () {
-      return false;
-    },
-    configurable: false,
-  });
-  Object.defineProperty(document, "onfullscreenchange", {
-    get: function () {
-      return function () {};
-    },
-    set: function () {},
-    configurable: false,
-  });
-  Object.defineProperty(document, "onfullscreenerror", {
-    get: function () {
-      return function () {};
-    },
-    set: function () {},
-    configurable: false,
-  });
+  Object.defineProperty(document, "fullscreenElement", { get: function () { return document.createElement("div"); }, configurable: false });
+  Object.defineProperty(document, "fullscreenEnabled", { get: function () { return false; }, configurable: false });
+  Object.defineProperty(document, "onfullscreenchange", { get: function () { return function () {}; }, set: function () {}, configurable: false });
+  Object.defineProperty(document, "onfullscreenerror", { get: function () { return function () {}; }, set: function () {}, configurable: false });
 
-  // Override fullscreen methods
-  Element.prototype.requestFullscreen = function () {
-    console.log("[Bypass] Blocked requestFullscreen call");
-    return Promise.reject(new Error("Fullscreen request blocked"));
-  };
+  Element.prototype.requestFullscreen = function () { return Promise.reject(new Error("Fullscreen request blocked")); };
+  document.exitFullscreen = function () { return Promise.resolve(); };
+  if (Element.prototype.webkitRequestFullscreen) Element.prototype.webkitRequestFullscreen = function () { return Promise.reject(new Error("Fullscreen request blocked")); };
+  if (document.webkitExitFullscreen) document.webkitExitFullscreen = function () { return Promise.resolve(); };
+  if (Element.prototype.mozRequestFullScreen) Element.prototype.mozRequestFullScreen = function () { return Promise.reject(new Error("Fullscreen request blocked")); };
+  if (document.mozExitFullScreen) document.mozExitFullScreen = function () { return Promise.resolve(); };
+  if (Element.prototype.msRequestFullscreen) Element.prototype.msRequestFullscreen = function () { return Promise.reject(new Error("Fullscreen request blocked")); };
+  if (document.msExitFullscreen) document.msExitFullscreen = function () { return Promise.resolve(); };
 
-  document.exitFullscreen = function () {
-    console.log("[Bypass] Blocked exitFullscreen call");
-    return Promise.resolve();
-  };
+  Object.defineProperty(document, "oncontextmenu", { get: function () { return function () {}; }, set: function () {}, configurable: false });
+  Object.defineProperty(window, "oncontextmenu", { get: function () { return function () {}; }, set: function () {}, configurable: false });
 
-  // Webkit (Safari/Chrome)
-  if (Element.prototype.webkitRequestFullscreen) {
-    Element.prototype.webkitRequestFullscreen = function () {
-      console.log("[Bypass] Blocked webkitRequestFullscreen call");
-      return Promise.reject(new Error("Fullscreen request blocked"));
-    };
-  }
-  if (document.webkitExitFullscreen) {
-    document.webkitExitFullscreen = function () {
-      console.log("[Bypass] Blocked webkitExitFullscreen call");
-      return Promise.resolve();
-    };
-  }
-
-  // Moz (Firefox)
-  if (Element.prototype.mozRequestFullScreen) {
-    Element.prototype.mozRequestFullScreen = function () {
-      console.log("[Bypass] Blocked mozRequestFullScreen call");
-      return Promise.reject(new Error("Fullscreen request blocked"));
-    };
-  }
-  if (document.mozExitFullScreen) {
-    document.mozExitFullScreen = function () {
-      console.log("[Bypass] Blocked mozExitFullScreen call");
-      return Promise.resolve();
-    };
-  }
-
-  // Ms (IE/Edge)
-  if (Element.prototype.msRequestFullscreen) {
-    Element.prototype.msRequestFullscreen = function () {
-      console.log("[Bypass] Blocked msRequestFullscreen call");
-      return Promise.reject(new Error("Fullscreen request blocked"));
-    };
-  }
-  if (document.msExitFullscreen) {
-    document.msExitFullscreen = function () {
-      console.log("[Bypass] Blocked msExitFullscreen call");
-      return Promise.resolve();
-    };
-  }
-
-  // Right Click (Context Menu) Detection Bypass
-  Object.defineProperty(document, "oncontextmenu", {
-    get: function () {
-      return function () {};
-    },
-    set: function () {},
-    configurable: false,
-  });
-  Object.defineProperty(window, "oncontextmenu", {
-    get: function () {
-      return function () {};
-    },
-    set: function () {},
-    configurable: false,
-  });
-
-  // Unified addEventListener Override
   window.addEventListener = function (type, listener, options) {
-    if (blockedEvents.indexOf(type) !== -1) {
-      console.log("[Bypass] Blocked " + type + " event listener");
-      return;
-    }
+    if (blockedEvents.indexOf(type) !== -1) return;
     return originalAddEventListener.call(this, type, listener, options);
   };
 
   document.addEventListener = function (type, listener, options) {
-    if (blockedEvents.indexOf(type) !== -1) {
-      console.log("[Bypass] Blocked document " + type + " event listener");
-      return;
-    }
+    if (blockedEvents.indexOf(type) !== -1) return;
     return originalDocumentAddEventListener.call(this, type, listener, options);
   };
 
-  if (
-    EventTarget &&
-    EventTarget.prototype &&
-    originalEventTargetAddEventListener
-  ) {
-    EventTarget.prototype.addEventListener = function (
-      type,
-      listener,
-      options,
-    ) {
-      if (blockedEvents.indexOf(type) !== -1) {
-        console.log("[Bypass] Blocked EventTarget." + type + " event listener");
-        return;
-      }
-      return originalEventTargetAddEventListener.call(
-        this,
-        type,
-        listener,
-        options,
-      );
+  if (EventTarget && EventTarget.prototype && originalEventTargetAddEventListener) {
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+      if (blockedEvents.indexOf(type) !== -1) return;
+      return originalEventTargetAddEventListener.call(this, type, listener, options);
     };
   }
 
@@ -466,7 +264,6 @@
   // PART 2: MAIN GUI SCRIPT
   // =====================================================
 
-  // Remove existing instance
   const existingFrame = document.getElementById("quizizz-hack-frame");
   if (existingFrame) existingFrame.remove();
 
@@ -477,7 +274,6 @@
   let isMinimized = false;
   let currentGameType = "quizizz";
 
-  // Create floating frame - mobile optimized
   function createFrame() {
     const container = document.createElement("div");
     container.id = "quizizz-hack-frame";
@@ -503,8 +299,7 @@
       fontFamily: "Inter, system-ui, sans-serif",
     });
 
-    // Header
-    const header = document.createElement("div"); // ← tambahkan baris ini
+    const header = document.createElement("div");
     Object.assign(header.style, {
       height: isMobile ? "40px" : "44px",
       minHeight: isMobile ? "40px" : "44px",
@@ -521,10 +316,7 @@
 
     const title = document.createElement("span");
     title.textContent = "DitHack!";
-    title.style.cssText = `
-    font-size: ${isMobile ? "14px" : "16px"};
-    flex: 1;
-`;
+    title.style.cssText = `font-size: ${isMobile ? "14px" : "16px"}; flex: 1;`;
     header.appendChild(title);
 
     const controls = document.createElement("div");
@@ -543,7 +335,6 @@
     controls.appendChild(hideBtn);
     header.appendChild(controls);
 
-    // Content area
     const content = document.createElement("div");
     content.id = "quizizz-content";
     Object.assign(content.style, {
@@ -554,7 +345,6 @@
       minHeight: "200px",
     });
 
-    // Search wrapper
     const searchWrap = document.createElement("div");
     Object.assign(searchWrap.style, {
       position: "sticky",
@@ -591,7 +381,6 @@
     searchWrap.appendChild(searchBar);
     searchWrap.appendChild(clearBtn);
 
-    // Results container
     const resultsWrap = document.createElement("div");
     resultsWrap.id = "quizizz-results";
     resultsWrap.style.cssText = `display: flex; flex-direction: column; gap: ${isMobile ? "6px" : "8px"};`;
@@ -602,7 +391,6 @@
     container.appendChild(header);
     container.appendChild(content);
 
-    // Resize handle
     const resizeHandle = document.createElement("div");
     Object.assign(resizeHandle.style, {
       position: "absolute",
@@ -631,10 +419,7 @@
     };
   }
 
-  // Create toggle button - mobile optimized
   function createToggleButton() {
-    const isMobile = window.innerWidth <= 768;
-
     const btn = document.createElement("button");
     btn.id = "quizizz-hack-toggle";
     btn.textContent = "👑";
@@ -650,15 +435,11 @@
             width: 50px !important; max-width: 50px !important; min-width: 50px !important;
             height: 50px !important; max-height: 50px !important; min-height: 50px !important;
             align-items: center !important; justify-content: center !important;
-            box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important; line-height: 1 !important;
+            box-sizing: border-box !important; display: flex !important; line-height: 1 !important;
         `;
 
-    btn.addEventListener("touchstart", function () {
-      btn.style.transform = "scale(0.95)";
-    });
-    btn.addEventListener("touchend", function () {
-      btn.style.transform = "scale(1)";
-    });
+    btn.addEventListener("touchstart", function () { btn.style.transform = "scale(0.95)"; });
+    btn.addEventListener("touchend", function () { btn.style.transform = "scale(1)"; });
 
     btn.onclick = function () {
       const frame = document.getElementById("quizizz-hack-frame");
@@ -672,11 +453,14 @@
     return btn;
   }
 
-  // Fetch answers from Quizizz/Wayground API
+  // =====================================================
+  // FETCH FUNCTIONS
+  // =====================================================
+
   async function fetchAnswers(pin) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/quizizz?pin=${encodeURIComponent(pin)}`,
+        `http://localhost:8000/quizizz?pin=${encodeURIComponent(pin)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -684,20 +468,10 @@
         },
       );
 
-      if (!response.ok) {
-        return null;
-      }
+      if (!response.ok) return null;
 
       const data = await response.json();
-
-      if (
-        !data ||
-        (data.data && !data.data.answers) ||
-        (data.data && data.data.answers && data.data.answers.length === 0) ||
-        (!data.data && !data.answers)
-      ) {
-        return null;
-      }
+      if (!data) return null;
 
       return data;
     } catch (error) {
@@ -706,11 +480,10 @@
     }
   }
 
-  // Fetch Kahoot answers
   async function fetchKahootAnswers(link) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/kahoot?link=${encodeURIComponent(link)}`,
+        `http://localhost:8000/kahoot?link=${encodeURIComponent(link)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -718,15 +491,10 @@
         },
       );
 
-      if (!response.ok) {
-        return null;
-      }
+      if (!response.ok) return null;
 
       const data = await response.json();
-
-      if (!data || (data.answers && data.answers.length === 0)) {
-        return null;
-      }
+      if (!data || (data.answers && data.answers.length === 0)) return null;
 
       return data;
     } catch (error) {
@@ -735,302 +503,268 @@
     }
   }
 
-  // Get answers array from cached data (supports multiple formats)
-  function getAnswersArray() {
-    if (cachedData && cachedData.data && cachedData.data.answers)
-      return cachedData.data.answers;
-    if (cachedData && cachedData.data) return cachedData.data;
-    if (cachedData && cachedData.answers) return cachedData.answers;
-    if (cachedData && Array.isArray(cachedData)) return cachedData;
+  // =====================================================
+  // DATA NORMALIZER
+  // Mendukung format JSON baru DAN format lama sekaligus
+  // =====================================================
+
+  /**
+   * Normalisasi semua format respons API menjadi array standar:
+   * [{ question: "teks", questionMedia: "url|null", answers: [{text, mediaUrl}], type, isBlank }]
+   */
+  function normalizeAnswers(raw) {
+    if (!raw) return null;
+
+    // ── FORMAT BARU ──────────────────────────────────────────────────
+    // { success, answers: [{ question, options, answer, media, type }] }
+    if (raw.success !== undefined && Array.isArray(raw.answers)) {
+      return raw.answers.map((item) => {
+        // Soal teks (strip HTML sederhana untuk search, tapi tampilkan raw)
+        const questionText = item.question || "";
+
+        // Gambar soal: ambil dari field `media` (array) di root item
+        let questionMedia = null;
+        if (Array.isArray(item.media) && item.media.length > 0) {
+          const m = item.media.find((x) => x && x.url);
+          if (m) questionMedia = m.url;
+        } else if (item.media && item.media.url) {
+          questionMedia = item.media.url;
+        }
+
+        // Jawaban yang benar: item.answer adalah array of index ke item.options
+        const correctIndices = Array.isArray(item.answer) ? item.answer : [item.answer];
+        const isBlank = item.type === "BLANK" || item.ignoreAnswers;
+
+        let correctAnswers = [];
+
+        if (isBlank) {
+          // BLANK: tampilkan semua opsi (biasanya 1 opsi = jawaban isian)
+          correctAnswers = (item.options || []).map((opt) => ({
+            text: opt.text || "",
+            mediaUrl: _extractOptMedia(opt),
+          }));
+        } else {
+          // MCQ / MSQ: filter hanya opsi yang indexnya ada di answer[]
+          correctAnswers = correctIndices
+            .map((idx) => {
+              const opt = item.options && item.options[idx];
+              if (!opt) return null;
+              return {
+                text: opt.text || "",
+                mediaUrl: _extractOptMedia(opt),
+              };
+            })
+            .filter(Boolean);
+        }
+
+        return {
+          question: questionText,
+          questionMedia,
+          answers: correctAnswers,
+          type: item.type || "MCQ",
+          isBlank,
+        };
+      });
+    }
+
+    // ── FORMAT LAMA ──────────────────────────────────────────────────
+    // { data: { answers: [{ question:{text,media}, answers:[{text,media}] }] } }
+    // atau { data: [...] } atau { answers: [...] }
+    let legacyArr = null;
+    if (raw.data && raw.data.answers) legacyArr = raw.data.answers;
+    else if (Array.isArray(raw.data)) legacyArr = raw.data;
+    else if (Array.isArray(raw.answers)) legacyArr = raw.answers;
+    else if (Array.isArray(raw)) legacyArr = raw;
+
+    if (legacyArr) {
+      return legacyArr.map((item) => {
+        const questionText =
+          (item.question &&
+            (item.question.text ||
+              (item.question.structure && item.question.structure.text))) ||
+          "";
+
+        let questionMedia = null;
+        if (item.question && item.question.image) {
+          questionMedia = item.question.image;
+        } else if (item.question && item.question.media) {
+          const m = Array.isArray(item.question.media)
+            ? item.question.media.find((x) => x && x.url)
+            : item.question.media;
+          if (m && m.url) questionMedia = m.url;
+        } else if (item.question && item.question.structure && item.question.structure.media) {
+          const m = item.question.structure.media;
+          if (m && m.url) questionMedia = m.url;
+        }
+
+        const correctAnswers = (item.answers || []).map((a) => ({
+          text: a.text || "",
+          mediaUrl: _extractOptMedia(a),
+        }));
+
+        return {
+          question: questionText,
+          questionMedia,
+          answers: correctAnswers,
+          type: "MCQ",
+          isBlank: false,
+        };
+      });
+    }
+
     return null;
   }
 
-  // Render answer cards for Quizizz/Wayground
-  function renderCards(answers, searchTerm = "") {
+  /** Helper: ekstrak URL gambar dari option/answer object */
+  function _extractOptMedia(opt) {
+    if (!opt) return null;
+    if (opt.image && typeof opt.image === "string") return opt.image;
+    if (opt.media) {
+      if (typeof opt.media === "string") return opt.media;
+      if (opt.media.url) return opt.media.url;
+      if (Array.isArray(opt.media)) {
+        const m = opt.media.find((x) => x && x.url);
+        if (m) return m.url;
+      }
+    }
+    return null;
+  }
+
+  // =====================================================
+  // RENDER FUNCTIONS
+  // =====================================================
+
+  /**
+   * Render kartu jawaban dari normalized array
+   * @param {Array} normalizedAnswers - hasil normalizeAnswers()
+   * @param {string} searchTerm
+   * @param {string} accentColor - warna border kiri kartu
+   */
+  function renderNormalizedCards(normalizedAnswers, searchTerm = "", accentColor = "#4b4bfF") {
     const resultsWrap = document.getElementById("quizizz-results");
     if (!resultsWrap) return;
 
     resultsWrap.innerHTML = "";
 
-    if (!answers || answers.length === 0) {
+    if (!normalizedAnswers || normalizedAnswers.length === 0) {
       resultsWrap.innerHTML =
         '<div style="text-align:center; color:#666; padding:20px;">Belum ada data jawaban</div>';
       return;
     }
 
-    let filteredAnswers = answers;
+    let filtered = normalizedAnswers;
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
-      filteredAnswers = answers.filter((ans) => {
-        const questionText =
-          ans.question &&
-          (ans.question.text ||
-            (ans.question.structure && ans.question.structure.text))
-            ? (ans.question.text || ans.question.structure.text).replace(
-                /<[^>]*>/g,
-                "",
-              )
-            : "";
-        const answerText =
-          ans.answers && ans.answers.map((a) => a.text).join(" ")
-            ? ans.answers
-                .map((a) => a.text)
-                .join(" ")
-                .replace(/<[^>]*>/g, "")
-            : "";
-        return (
-          questionText.toLowerCase().includes(term) ||
-          answerText.toLowerCase().includes(term)
-        );
+      filtered = normalizedAnswers.filter((item) => {
+        const q = item.question.replace(/<[^>]*>/g, "").toLowerCase();
+        const a = item.answers.map((x) => x.text).join(" ").toLowerCase();
+        return q.includes(term) || a.includes(term);
       });
     }
 
-    if (filteredAnswers.length === 0) {
+    if (filtered.length === 0) {
       resultsWrap.innerHTML =
         '<div style="text-align:center; color:#666; padding:20px;">Tidak ada hasil pencarian</div>';
       return;
     }
 
-    filteredAnswers.forEach((ans, index) => {
+    filtered.forEach((item, index) => {
       const card = document.createElement("div");
-      card.style.cssText = `background: white; border-radius: 8px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border-left: 4px solid #4b4bfF; margin-bottom: 8px;`;
-
-      let questionHTML = "";
-      if (ans.question && (ans.question.text || ans.question.structure)) {
-        questionHTML = ans.question.text || ans.question.structure.text;
-      } else {
-        questionHTML = "Soal " + (index + 1);
-      }
-
-      let questionImage = "";
-      if (
-        ans.question &&
-        ans.question.image &&
-        typeof ans.question.image === "string"
-      ) {
-        questionImage = `<img src="${ans.question.image}" style="max-width:100%; border-radius:8px; margin-top:8px;" onerror="this.style.display='none'">`;
-      } else if (
-        ans.question &&
-        ans.question.media &&
-        ans.question.media.length > 0
-      ) {
-        const mediaItem = ans.question.media.find((m) => m && m.url);
-        if (mediaItem && mediaItem.url)
-          questionImage = `<img src="${mediaItem.url}" style="max-width:100%; border-radius:8px; margin-top:8px;" onerror="this.style.display='none'">`;
-      } else if (
-        ans.question &&
-        ans.question.structure &&
-        ans.question.structure.media
-      ) {
-        const mediaItem = ans.question.structure.media;
-        if (mediaItem.url)
-          questionImage = `<img src="${mediaItem.url}" style="max-width:100%; border-radius:8px; margin-top:8px;" onerror="this.style.display='none'">`;
-      }
-
-      // Handle MULTIPLE answers (MSQ) - show ALL correct answers without badge
-      // When answer has both text and image, show image first with text below
-      let answerContent = "";
-      // Green border style for answer images (always applied)
-      const answerImageBorderStyle =
-        "max-width:100%; border-radius:8px; margin-top:4px; border: 3px solid #22c55e;";
-      if (ans.answers && ans.answers.length > 0) {
-        ans.answers.forEach((ansObj, ansIndex) => {
-          let textContent = "";
-          let imageContent = "";
-
-          if (ansObj.text) {
-            textContent = ansObj.text;
-          }
-
-          if (ansObj.image && typeof ansObj.image === "string") {
-            imageContent = `<img src="${ansObj.image}" style="max-width:100%; border-radius:6px; margin-bottom:4px; display:block;" onerror="this.style.display='none'">`;
-          } else if (ansObj.media && ansObj.media.length > 0) {
-            const mediaItem = ansObj.media.find((m) => m && m.url);
-            if (mediaItem && mediaItem.url) {
-              imageContent = `<img src="${mediaItem.url}" style="max-width:100%; border-radius:6px; margin-bottom:4px; display:block;" onerror="this.style.display='none'">`;
-            }
-          }
-
-          let innerContent = "";
-          if (imageContent && textContent) {
-            innerContent = imageContent + "<div>" + textContent + "</div>";
-          } else if (imageContent) {
-            innerContent = imageContent;
-          } else if (textContent) {
-            innerContent = textContent;
-          }
-
-          if (innerContent) {
-            answerContent += `
-      <div style="
-        border: 2px solid #22c55e;
+      card.style.cssText = `
+        background: white;
         border-radius: 8px;
-        padding: 8px 10px;
-        background: #f0fdf4;
-        margin-bottom: 6px;
-        font-size: 13px;
-        color: #10b981;
-        font-weight: bold;
-        word-wrap: break-word;
-        overflow-wrap: break-word;
-      ">${innerContent}</div>
-    `;
-          }
-        });
+        padding: 12px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        border-left: 4px solid ${accentColor};
+        margin-bottom: 8px;
+      `;
+
+      // ── Nomor + label type ──
+      let typeBadge = "";
+      if (item.type === "MSQ") {
+        typeBadge = `<span style="background:#fef3c7; color:#d97706; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">MSQ</span>`;
+      } else if (item.type === "BLANK") {
+        typeBadge = `<span style="background:#ede9fe; color:#7c3aed; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">ISIAN</span>`;
       }
 
-      card.innerHTML = `
-  <div style="font-size:14px; font-weight:600; color:#111; margin-bottom:8px; word-wrap:break-word; overflow-wrap:break-word;">
-      <span style="background:#e5e7eb; padding:2px 6px; border-radius:4px; margin-right:5px; font-size:12px;">${index + 1}</span>
-      <span class="math-question">${questionHTML}</span>
-      ${questionImage}
-  </div>
-  <div style="margin-top:8px;">
-      <span class="math-answer">${answerContent}</span>
-  </div>
-`;
+      // ── Gambar soal ──
+      const questionImageHTML = item.questionMedia
+        ? `<img src="${item.questionMedia}" 
+              style="max-width:100%; border-radius:8px; margin-top:8px; display:block;"
+              onerror="this.style.display='none'">`
+        : "";
 
-      resultsWrap.appendChild(card);
-    });
+      // ── Jawaban ──
+      let answersHTML = "";
+      item.answers.forEach((ans) => {
+        let inner = "";
 
-    setTimeout(() => {
-      document
-        .querySelectorAll(".math-question, .math-answer")
-        .forEach((el) => {
-          el.style.fontFamily = "Inter, system-ui, sans-serif";
-        });
-    }, 100);
-  }
+        // Gambar jawaban (tampilkan di atas teks)
+        if (ans.mediaUrl) {
+          inner += `<img src="${ans.mediaUrl}" 
+                      style="max-width:100%; border-radius:6px; margin-bottom:4px; display:block;"
+                      onerror="this.style.display='none'">`;
+        }
 
-  // Render Kahoot answer cards
-  function renderKahootCards(answers, searchTerm = "") {
-    const resultsWrap = document.getElementById("quizizz-results");
-    if (!resultsWrap) return;
+        // Teks jawaban
+        if (ans.text) {
+          inner += `<div>${ans.text}</div>`;
+        }
 
-    resultsWrap.innerHTML = "";
-
-    if (!answers || answers.length === 0) {
-      resultsWrap.innerHTML =
-        '<div style="text-align:center; color:#666; padding:20px;">Belum ada data jawaban</div>';
-      return;
-    }
-
-    let filteredAnswers = answers;
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filteredAnswers = answers.filter((ans) => {
-        const questionText =
-          ans.question && ans.question.text
-            ? ans.question.text.toLowerCase()
-            : "";
-        const answerText =
-          ans.answers && ans.answers[0] && ans.answers[0].text
-            ? ans.answers[0].text.toLowerCase()
-            : "";
-        return questionText.includes(term) || answerText.includes(term);
+        if (inner) {
+          answersHTML += `
+            <div style="
+              border: 2px solid #22c55e;
+              border-radius: 8px;
+              padding: 8px 10px;
+              background: #f0fdf4;
+              margin-bottom: 6px;
+              font-size: 13px;
+              color: #10b981;
+              font-weight: bold;
+              word-wrap: break-word;
+              overflow-wrap: break-word;
+            ">${inner}</div>
+          `;
+        }
       });
-    }
 
-    if (filteredAnswers.length === 0) {
-      resultsWrap.innerHTML =
-        '<div style="text-align:center; color:#666; padding:20px;">Tidak ada hasil pencarian</div>';
-      return;
-    }
-
-    filteredAnswers.forEach((ans, index) => {
-      const card = document.createElement("div");
-      card.style.cssText = `background: white; border-radius: 8px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border-left: 4px solid #ff6b35; margin-bottom: 8px;`;
-
-      let questionHTML = "";
-      if (ans.question && ans.question.text) {
-        questionHTML = ans.question.text;
-      } else {
-        questionHTML = "Soal " + (index + 1);
-      }
-
-      let questionImage = "";
-      if (
-        ans.question &&
-        ans.question.image &&
-        typeof ans.question.image === "string"
-      ) {
-        questionImage = `<img src="${ans.question.image}" style="max-width:100%; border-radius:8px; margin-top:8px;" onerror="this.style.display='none'">`;
-      }
-
-      let answerContent = "";
-      // Green border style for answer images (always applied)
-      const answerImageBorderStyle =
-        "max-width:100%; border-radius:8px; margin-top:4px; border: 3px solid #22c55e;";
-      if (ans.answers && ans.answers.length > 0) {
-        ans.answers.forEach((ansObj, ansIndex) => {
-          let textContent = "";
-          let imageContent = "";
-
-          if (ansObj.text) {
-            textContent = ansObj.text;
-          }
-
-          if (ansObj.image && typeof ansObj.image === "string") {
-            imageContent = `<img src="${ansObj.image}" style="max-width:100%; border-radius:6px; margin-bottom:4px; display:block;" onerror="this.style.display='none'">`;
-          } else if (ansObj.media && ansObj.media.length > 0) {
-            const mediaItem = ansObj.media.find((m) => m && m.url);
-            if (mediaItem && mediaItem.url) {
-              imageContent = `<img src="${mediaItem.url}" style="max-width:100%; border-radius:6px; margin-bottom:4px; display:block;" onerror="this.style.display='none'">`;
-            }
-          }
-
-          let innerContent = "";
-          if (imageContent && textContent) {
-            innerContent = imageContent + "<div>" + textContent + "</div>";
-          } else if (imageContent) {
-            innerContent = imageContent;
-          } else if (textContent) {
-            innerContent = textContent;
-          }
-
-          if (innerContent) {
-            answerContent += `
-      <div style="
-        border: 2px solid #22c55e;
-        border-radius: 8px;
-        padding: 8px 10px;
-        background: #f0fdf4;
-        margin-bottom: 6px;
-        font-size: 13px;
-        color: #10b981;
-        font-weight: bold;
-        word-wrap: break-word;
-        overflow-wrap: break-word;
-      ">${innerContent}</div>
-    `;
-          }
-        });
+      if (!answersHTML) {
+        answersHTML = `<div style="color:#999; font-size:12px; font-style:italic;">Tidak ada jawaban tersedia</div>`;
       }
 
       card.innerHTML = `
-  <div style="font-size:14px; font-weight:600; color:#111; margin-bottom:8px; word-wrap:break-word; overflow-wrap:break-word;">
-      <span style="background:#e5e7eb; padding:2px 6px; border-radius:4px; margin-right:5px; font-size:12px;">${index + 1}</span>
-      <span class="math-question">${questionHTML}</span>
-      ${questionImage}
-  </div>
-  <div style="margin-top:8px;">
-      <span class="math-answer">${answerContent}</span>
-  </div>
-`;
+        <div style="font-size:14px; font-weight:600; color:#111; margin-bottom:8px; word-wrap:break-word; overflow-wrap:break-word;">
+          <span style="background:#e5e7eb; padding:2px 6px; border-radius:4px; margin-right:5px; font-size:12px;">${index + 1}</span>
+          ${typeBadge}
+          <span class="math-question">${item.question}</span>
+          ${questionImageHTML}
+        </div>
+        <div style="margin-top:8px;">
+          <span class="math-answer">${answersHTML}</span>
+        </div>
+      `;
 
       resultsWrap.appendChild(card);
     });
-
-    setTimeout(() => {
-      document
-        .querySelectorAll(".math-question, .math-answer")
-        .forEach((el) => {
-          el.style.fontFamily = "Inter, system-ui, sans-serif";
-        });
-    }, 100);
   }
 
-  // Create game type selector
+  // ── Wrapper render Quizizz/Wayground (format baru + lama) ──
+  function renderCards(searchTerm = "") {
+    const normalized = normalizeAnswers(cachedData);
+    renderNormalizedCards(normalized, searchTerm, "#4b4bfF");
+  }
+
+  // ── Wrapper render Kahoot ──
+  function renderKahootCards(searchTerm = "") {
+    const normalized = normalizeAnswers(cachedData);
+    renderNormalizedCards(normalized, searchTerm, "#ff6b35");
+  }
+
+  // =====================================================
+  // GAME TYPE SELECTOR
+  // =====================================================
+
   function createGameTypeSelector(container) {
     const gameTypeSelector = document.createElement("div");
     gameTypeSelector.style.cssText =
@@ -1089,24 +823,23 @@
       if (!inputValue) return;
 
       const resultsEl = document.getElementById("quizizz-results");
-      // ✅ Loading state di sini, bukan di dalam fungsi fetch
       resultsEl.innerHTML =
         '<div style="text-align:center; color:#666; padding:20px;">⏳ Memuat data...</div>';
 
       if (currentGameType === "quizizz") {
-        cachedData = await fetchAnswers(inputValue); // ← hapus resultsEl
-        const answersArray = getAnswersArray();
-        if (answersArray) {
-          renderCards(answersArray);
+        cachedData = await fetchAnswers(inputValue);
+        const normalized = normalizeAnswers(cachedData);
+        if (normalized && normalized.length > 0) {
+          renderNormalizedCards(normalized, "", "#4b4bfF");
         } else {
           resultsEl.innerHTML =
             '<div style="text-align:center; color:#ef4444; padding:20px;">❌ Gagal mengambil data</div>';
         }
       } else {
-        cachedData = await fetchKahootAnswers(inputValue); // ← hapus resultsEl
-        const answersArray = getAnswersArray();
-        if (answersArray) {
-          renderKahootCards(answersArray);
+        cachedData = await fetchKahootAnswers(inputValue);
+        const normalized = normalizeAnswers(cachedData);
+        if (normalized && normalized.length > 0) {
+          renderNormalizedCards(normalized, "", "#ff6b35");
         } else {
           resultsEl.innerHTML =
             '<div style="text-align:center; color:#ef4444; padding:20px;">❌ Gagal mengambil data</div>';
@@ -1117,7 +850,10 @@
     return { gameTypeSelector, pinInput, fetchBtn };
   }
 
-  // Main initialization - called after license validation
+  // =====================================================
+  // MAIN APP INIT
+  // =====================================================
+
   async function initMainApp() {
     const {
       container,
@@ -1151,7 +887,6 @@
       }
     }
 
-    // If no PIN found, show input with game type selector
     if (!pin || pin.length < 4) {
       const inputWrap = document.createElement("div");
       inputWrap.style.cssText = "padding:20px; text-align:center;";
@@ -1163,15 +898,14 @@
       inputWrap.appendChild(fetchBtn);
       resultsWrap.appendChild(inputWrap);
     } else {
-      // Auto fetch if PIN found - Quizizz only
       const resultsEl = document.getElementById("quizizz-results");
       resultsEl.innerHTML =
         '<div style="text-align:center; color:#666; padding:20px;">⏳ Memuat data...</div>';
       cachedData = await fetchAnswers(pin);
 
-      const answersArray = getAnswersArray();
-      if (answersArray) {
-        renderCards(answersArray);
+      const normalized = normalizeAnswers(cachedData);
+      if (normalized && normalized.length > 0) {
+        renderNormalizedCards(normalized, "", "#4b4bfF");
       } else {
         resultsWrap.innerHTML =
           '<div style="text-align:center; color:#ef4444; padding:20px;">❌ Gagal mengambil data. Coba masukkan PIN manual.</div>';
@@ -1189,33 +923,27 @@
       }
     }
 
-    // Search functionality
+    // Search
     searchBar.addEventListener("input", function () {
       const term = this.value;
-      const answersArray = getAnswersArray();
-      if (answersArray) {
-        if (currentGameType === "kahoot") {
-          renderKahootCards(answersArray, term);
-        } else {
-          renderCards(answersArray, term);
-        }
+      if (currentGameType === "kahoot") {
+        renderKahootCards(term);
+      } else {
+        renderCards(term);
       }
     });
 
-    // Clear button
+    // Clear
     clearBtn.addEventListener("click", function () {
       searchBar.value = "";
-      const answersArray = getAnswersArray();
-      if (answersArray) {
-        if (currentGameType === "kahoot") {
-          renderKahootCards(answersArray);
-        } else {
-          renderCards(answersArray);
-        }
+      if (currentGameType === "kahoot") {
+        renderKahootCards();
+      } else {
+        renderCards();
       }
     });
 
-    // Minimize functionality
+    // Minimize
     minimizeBtn.onclick = function () {
       isMinimized = !isMinimized;
       const isMobile = window.innerWidth <= 768;
@@ -1231,14 +959,14 @@
       }
     };
 
-    // Hide functionality
+    // Hide
     hideBtn.onclick = function () {
       container.style.display = "none";
       const toggleBtn = document.getElementById("quizizz-hack-toggle");
       if (toggleBtn) toggleBtn.style.opacity = "0.1";
     };
 
-    // Drag functionality
+    // Drag (mouse)
     let isDragging = false;
     let offsetX, offsetY;
 
@@ -1262,37 +990,27 @@
       document.body.style.userSelect = "auto";
     });
 
-    // Touch support for mobile
-    header.addEventListener(
-      "touchstart",
-      function (e) {
-        if (e.target === minimizeBtn || e.target === hideBtn) return;
-        const touch = e.touches[0];
-        isDragging = true;
-        offsetX = touch.clientX - container.offsetLeft;
-        offsetY = touch.clientY - container.offsetTop;
-      },
-      { passive: false },
-    );
+    // Drag (touch)
+    header.addEventListener("touchstart", function (e) {
+      if (e.target === minimizeBtn || e.target === hideBtn) return;
+      const touch = e.touches[0];
+      isDragging = true;
+      offsetX = touch.clientX - container.offsetLeft;
+      offsetY = touch.clientY - container.offsetTop;
+    }, { passive: false });
 
-    document.addEventListener(
-      "touchmove",
-      function (e) {
-        if (!isDragging) return;
-        e.preventDefault();
-        const touch = e.touches[0];
-        container.style.left = touch.clientX - offsetX + "px";
-        container.style.top = touch.clientY - offsetY + "px";
-        container.style.right = "auto";
-      },
-      { passive: false },
-    );
+    document.addEventListener("touchmove", function (e) {
+      if (!isDragging) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      container.style.left = touch.clientX - offsetX + "px";
+      container.style.top = touch.clientY - offsetY + "px";
+      container.style.right = "auto";
+    }, { passive: false });
 
-    document.addEventListener("touchend", function () {
-      isDragging = false;
-    });
+    document.addEventListener("touchend", function () { isDragging = false; });
 
-    // Resize functionality
+    // Resize (mouse)
     let isResizing = false;
     let startX, startY, startWidth, startHeight;
     const minWidth = 200;
@@ -1311,10 +1029,8 @@
 
     document.addEventListener("mousemove", function (e) {
       if (!isResizing) return;
-      const newWidth = Math.max(minWidth, startWidth + (e.clientX - startX));
-      const newHeight = Math.max(minHeight, startHeight + (e.clientY - startY));
-      container.style.width = newWidth + "px";
-      container.style.height = newHeight + "px";
+      container.style.width = Math.max(minWidth, startWidth + (e.clientX - startX)) + "px";
+      container.style.height = Math.max(minHeight, startHeight + (e.clientY - startY)) + "px";
       container.style.maxHeight = "none";
     });
 
@@ -1323,49 +1039,31 @@
       document.body.style.userSelect = "auto";
     });
 
-    // Resize functionality - touch (mobile)
-    resizeHandle.addEventListener(
-      "touchstart",
-      function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const touch = e.touches[0];
-        isResizing = true;
-        startX = touch.clientX;
-        startY = touch.clientY;
-        startWidth = container.offsetWidth;
-        startHeight = container.offsetHeight;
-      },
-      { passive: false },
-    );
+    // Resize (touch)
+    resizeHandle.addEventListener("touchstart", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const touch = e.touches[0];
+      isResizing = true;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startWidth = container.offsetWidth;
+      startHeight = container.offsetHeight;
+    }, { passive: false });
 
-    document.addEventListener(
-      "touchmove",
-      function (e) {
-        if (!isResizing) return;
-        e.preventDefault();
-        const touch = e.touches[0];
-        const newWidth = Math.max(
-          minWidth,
-          startWidth + (touch.clientX - startX),
-        );
-        const newHeight = Math.max(
-          minHeight,
-          startHeight + (touch.clientY - startY),
-        );
-        container.style.width = newWidth + "px";
-        container.style.height = newHeight + "px";
-        container.style.maxHeight = "none";
-      },
-      { passive: false },
-    );
+    document.addEventListener("touchmove", function (e) {
+      if (!isResizing) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      container.style.width = Math.max(minWidth, startWidth + (touch.clientX - startX)) + "px";
+      container.style.height = Math.max(minHeight, startHeight + (touch.clientY - startY)) + "px";
+      container.style.maxHeight = "none";
+    }, { passive: false });
 
-    document.addEventListener("touchend", function () {
-      isResizing = false;
-    });
+    document.addEventListener("touchend", function () { isResizing = false; });
   }
 
-  // Run initialization - start with license check
+  // Start
   checkLicense();
 
   console.log("✅ DitHack loaded!");
