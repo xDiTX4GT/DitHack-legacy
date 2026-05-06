@@ -1,6 +1,7 @@
 import os
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 import requests
+import json
 from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,8 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from backend.database import SessionLocal, engine
 from backend import models, schemas, crud
-from backend.models import License
-
+from backend.models import License, CacheQuizizz
 load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -220,6 +220,8 @@ def update_license(
 
 cookie_token = os.getenv("CHEATNETWORK_TOKEN")
 
+CACHE_DURATION = 86400  # 5 menit
+
 @app.get("/quizizz")
 def proxy_quizizz(
     pin: str,
@@ -237,7 +239,20 @@ def proxy_quizizz(
 
     status = get_license_status(lic)
     if status != "AKTIF":
-        raise HTTPException(status_code=403, detail="Token tidak aktif / expired")
+        raise HTTPException(
+            status_code=403,
+            detail="Token tidak aktif / expired"
+        )
+
+    # cek cache berdasarkan pin
+    cached = db.query(CacheQuizizz).filter(
+        CacheQuizizz.pin == pin
+    ).first()
+
+    if cached:
+        age = datetime.utcnow() - cached.updated_at
+        if age < timedelta(seconds=CACHE_DURATION):
+            return json.loads(cached.response_data)
 
     try:
         headers = {
@@ -251,10 +266,29 @@ def proxy_quizizz(
         )
 
         res.raise_for_status()
-        return res.json()
+        data = res.json()
+
+        # simpan/update cache
+        if cached:
+            cached.response_data = json.dumps(data)
+            cached.updated_at = datetime.utcnow()
+        else:
+            new_cache = CacheQuizizz(
+                pin=pin,
+                response_data=json.dumps(data),
+                updated_at=datetime.utcnow()
+            )
+            db.add(new_cache)
+
+        db.commit()
+
+        return data
 
     except requests.RequestException as e:
-        raise HTTPException(status_code=500, detail=f"Gagal ambil data: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gagal ambil data: {str(e)}"
+        )
 
 
 @app.get("/kahoot")
