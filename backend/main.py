@@ -218,6 +218,8 @@ def update_license(
 
     return {"msg": "License diupdate"}
 
+cookie_token = os.getenv("CHEATNETWORK_TOKEN")
+
 @app.get("/quizizz")
 def proxy_quizizz(
     pin: str,
@@ -238,16 +240,21 @@ def proxy_quizizz(
         raise HTTPException(status_code=403, detail="Token tidak aktif / expired")
 
     try:
+        headers = {
+            "Cookie": f"token={cookie_token}",
+        }
+
         res = requests.get(
-            f"https://api.quizit.online/quizizz?pin={pin}",
+            f"https://api.cheatnetwork.eu/quizizz/{pin}/answers",
+            headers=headers,
             timeout=10
         )
+
         res.raise_for_status()
         return res.json()
-    except requests.RequestException:
-        raise HTTPException(status_code=500, detail="Gagal ambil data")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
+
+    except requests.RequestException as e:
+        raise HTTPException(status_code=500, detail=f"Gagal ambil data: {str(e)}")
 
 
 @app.get("/kahoot")
