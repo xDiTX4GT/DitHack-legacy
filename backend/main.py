@@ -16,7 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from backend.database import SessionLocal, engine
 from backend import models, schemas, crud
-from backend.models import License, CacheQuizizz
+from backend.models import License, CacheQuizizz, CacheKahoot
 load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -245,7 +245,6 @@ def proxy_quizizz(
             detail="Token tidak aktif / expired"
         )
 
-    # cek cache berdasarkan pin
     cached = db.query(CacheQuizizz).filter(
         CacheQuizizz.pin == pin
     ).first()
@@ -269,7 +268,6 @@ def proxy_quizizz(
         res.raise_for_status()
         data = res.json()
 
-        # simpan/update cache
         if cached:
             cached.response_data = json.dumps(data)
             cached.updated_at = datetime.utcnow()
@@ -302,26 +300,61 @@ def proxy_kahoot(
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     token = authorization.replace("Bearer ", "")
-
     lic = crud.get_license(db, token)
+
     if not lic:
         raise HTTPException(status_code=404, detail="Token tidak valid")
 
     status = get_license_status(lic)
     if status != "AKTIF":
-        raise HTTPException(status_code=403, detail="Token tidak aktif / expired")
+        raise HTTPException(
+            status_code=403,
+            detail="Token tidak aktif / expired"
+        )
+
+    cached = db.query(CacheKahoot).filter(
+        CacheKahoot.pin == link
+    ).first()
+
+    if cached:
+        age = datetime.utcnow() - cached.updated_at
+        if age < timedelta(seconds=CACHE_DURATION):
+            return json.loads(cached.response_data)
 
     try:
+        headers = {
+            "Cookie": f"token={cookie_token}",
+        }
+
         res = requests.get(
-            f"https://api.quizit.online/kahoot?link={link}",
+            f"https://api.cheatnetwork.eu/kahoot/{link}/answers",
+            headers=headers,
             timeout=10
         )
+
         res.raise_for_status()
-        return res.json()
-    except requests.RequestException:
-        raise HTTPException(status_code=500, detail="Gagal ambil data")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
+        data = res.json()
+
+        if cached:
+            cached.response_data = json.dumps(data)
+            cached.updated_at = datetime.utcnow()
+        else:
+            new_cache = CacheKahoot(
+                pin=link,
+                response_data=json.dumps(data),
+                updated_at=datetime.utcnow()
+            )
+            db.add(new_cache)
+
+        db.commit()
+
+        return data
+
+    except requests.RequestException as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gagal ambil data: {str(e)}"
+        )
     
 @app.get("/status")
 def status():

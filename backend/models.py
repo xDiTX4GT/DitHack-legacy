@@ -17,3 +17,11 @@ class CacheQuizizz(Base):
     pin = Column(String, unique=True, index=True)
     response_data = Column(Text)
     updated_at = Column(DateTime)
+
+class CacheKahoot(Base):
+    __tablename__ = "CacheKahoot"
+
+    id = Column(Integer, primary_key=True, index=True)
+    pin = Column(String, unique=True, index=True)
+    response_data = Column(Text)
+    updated_at = Column(DateTime)
