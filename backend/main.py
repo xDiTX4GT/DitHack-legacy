@@ -331,7 +331,7 @@ def status():
         }
 
         res = requests.get(
-            "http://127.0.0.1:8000/quizizz?pin=56954785",
+            "https://api-dithack.up.railway.app/quizizz?pin=56954785",
             headers=headers,
             timeout=5
         )
