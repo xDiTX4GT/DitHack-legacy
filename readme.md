@@ -9,6 +9,7 @@
 - SPA Style
 - Fix some bugs
 - add server list
+- new server cheatnetwork
 
 ## Server List:
 
