@@ -219,6 +219,7 @@ def update_license(
     return {"msg": "License diupdate"}
 
 cookie_token = os.getenv("CHEATNETWORK_TOKEN")
+test_token = os.getenv("TEST_TOKEN")
 
 CACHE_DURATION = 86400  # 5 menit
 
@@ -325,8 +326,13 @@ def proxy_kahoot(
 @app.get("/status")
 def status():
     try:
+        headers = {
+            "Authorization": f"Bearer {test_token}",
+        }
+
         res = requests.get(
-            "https://api-dithack.up.railway.app/quizizz?pin=56954785",
+            "http://127.0.0.1:8000/quizizz?pin=56954785",
+            headers=headers,
             timeout=5
         )
         return {"ok": res.status_code == 200}
