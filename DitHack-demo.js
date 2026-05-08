@@ -11,7 +11,7 @@
   async function validateLicense(licenseCode) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/check/${licenseCode}`,
+        `http://localhost:8000/check/${licenseCode}`,
       );
 
       if (response.status === 404) {
@@ -460,7 +460,7 @@
   async function fetchAnswers(pin) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/quizizz?pin=${encodeURIComponent(pin)}`,
+        `http://localhost:8000/quizizz?pin=${encodeURIComponent(pin)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -483,7 +483,7 @@
   async function fetchKahootAnswers(link) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/kahoot?link=${encodeURIComponent(link)}`,
+        `http://localhost:8000/kahoot?link=${encodeURIComponent(link)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -562,6 +562,8 @@
           questionMedia,
           answers: correctAnswers,
           type: item.type || "MCQ",
+          layout: item.layout || null,
+          multiAnswer: correctIndices.length > 1,
           isBlank,
         };
       });
@@ -635,6 +637,68 @@
   // =====================================================
 
   /**
+   * Ekstrak teks bersih dari HTML Quizizz yang mengandung math duplikat.
+   *
+   * Strategi:
+   * 1. Jika ada mjx-container → ambil teks dari mjx-container saja (buang text node saudaranya)
+   * 2. Hapus <blank> tag (soal isian Quizizz) → ganti dengan "___"
+   * 3. Hapus <script> math inline
+   * 4. Kembalikan innerHTML yang sudah bersih
+   */
+  function sanitizeMathHTML(html) {
+    if (!html) return "";
+
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+
+    // Hapus script math inline
+    tmp.querySelectorAll('script[type="math/tex"], script[type="math/asciimath"]').forEach((s) => s.remove());
+
+    // Ganti <blank> tag dengan teks "___"
+    tmp.querySelectorAll("blank").forEach((b) => {
+      b.replaceWith("___");
+    });
+
+    // Duplikat fix: Quizizz menyimpan pola:
+    //   [text node: "teks LaTeX mentah"] [mjx-container: rendered]
+    // Kita hapus text node yang langsung sebelum/sesudah mjx-container
+    tmp.querySelectorAll("mjx-container").forEach((mjx) => {
+      // Hapus text node LaTeX mentah SEBELUM mjx-container (biasanya sumber duplikat)
+      let prev = mjx.previousSibling;
+      while (prev) {
+        const toRemove = prev;
+        prev = prev.previousSibling;
+        if (toRemove.nodeType === Node.TEXT_NODE) {
+          const t = toRemove.textContent;
+          // Hapus jika berisi LaTeX ($...$ atau \(...\) atau \[...\])
+          if (/\$|\\\(|\\\[|\\frac|\\sqrt|\\times|\\cdot/.test(t)) {
+            toRemove.remove();
+          }
+        } else {
+          break; // berhenti jika bukan text node
+        }
+      }
+      // Batasi ukuran mjx-container
+      mjx.style.cssText += "max-width:100% !important; overflow:hidden !important; vertical-align:middle !important;";
+      mjx.setAttribute("data-dithack-done", "1");
+    });
+
+    // Fix SVG akar: batasi lebar semua SVG di dalam tmp
+    tmp.querySelectorAll("svg").forEach((svg) => {
+      svg.style.maxWidth = "100%";
+      svg.style.height = "auto";
+      // Paksa viewBox agar SVG scale down, bukan overflow
+      if (!svg.getAttribute("viewBox") && svg.getAttribute("width") && svg.getAttribute("height")) {
+        svg.setAttribute("viewBox", `0 0 ${svg.getAttribute("width")} ${svg.getAttribute("height")}`);
+      }
+      svg.removeAttribute("width"); // hapus width absolut
+      svg.style.width = "auto";
+    });
+
+    return tmp.innerHTML;
+  }
+
+  /**
    * Render kartu jawaban dari normalized array
    * @param {Array} normalizedAnswers - hasil normalizeAnswers()
    * @param {string} searchTerm
@@ -677,14 +741,24 @@
         box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         border-left: 4px solid ${accentColor};
         margin-bottom: 8px;
+        overflow: hidden;
+        box-sizing: border-box;
+        width: 100%;
       `;
 
       // ── Nomor + label type ──
       let typeBadge = "";
+      // Quizizz types
       if (item.type === "MSQ") {
-        typeBadge = `<span style="background:#fef3c7; color:#d97706; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">MSQ</span>`;
+        typeBadge = `<span style="background:#fef3c7; color:#d97706; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">MULTI</span>`;
       } else if (item.type === "BLANK") {
         typeBadge = `<span style="background:#ede9fe; color:#7c3aed; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">ISIAN</span>`;
+      }
+      // Kahoot types — layout TRUE_FALSE atau answer.length > 1 pada type "quiz"
+      else if (item.layout === "TRUE_FALSE" || item.type === "true_false") {
+        typeBadge = `<span style="background:#dbeafe; color:#1d4ed8; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">B/S</span>`;
+      } else if (item.type === "quiz" && item.multiAnswer) {
+        typeBadge = `<span style="background:#fef3c7; color:#d97706; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">MULTI</span>`;
       }
 
       // ── Gambar soal ──
@@ -701,31 +775,16 @@
 
         // Gambar jawaban (tampilkan di atas teks)
         if (ans.mediaUrl) {
-          inner += `<img src="${ans.mediaUrl}" 
-                      style="max-width:100%; border-radius:6px; margin-bottom:4px; display:block;"
-                      onerror="this.style.display='none'">`;
+          inner += `<img src="${ans.mediaUrl}" style="width:100%; height:auto; max-height:160px; object-fit:contain; border-radius:6px; margin-bottom:4px; display:block; box-sizing:border-box;" onerror="this.style.display='none'">`;
         }
 
         // Teks jawaban
         if (ans.text) {
-          inner += `<div>${ans.text}</div>`;
+          inner += `<div>${sanitizeMathHTML(ans.text)}</div>`;
         }
 
         if (inner) {
-          answersHTML += `
-            <div style="
-              border: 2px solid #22c55e;
-              border-radius: 8px;
-              padding: 8px 10px;
-              background: #f0fdf4;
-              margin-bottom: 6px;
-              font-size: 13px;
-              color: #10b981;
-              font-weight: bold;
-              word-wrap: break-word;
-              overflow-wrap: break-word;
-            ">${inner}</div>
-          `;
+          answersHTML += `<div style="border:2px solid #22c55e; border-radius:8px; padding:8px 10px; background:#f0fdf4; margin-bottom:6px; font-size:13px; color:#10b981; font-weight:bold; word-wrap:break-word; overflow-wrap:break-word; box-sizing:border-box; overflow:hidden;">${inner}</div>`;
         }
       });
 
@@ -734,18 +793,68 @@
       }
 
       card.innerHTML = `
-        <div style="font-size:14px; font-weight:600; color:#111; margin-bottom:8px; word-wrap:break-word; overflow-wrap:break-word;">
+        <div style="font-size:14px; font-weight:600; color:#111; margin-bottom:8px; word-wrap:break-word; overflow-wrap:break-word; overflow:hidden;">
           <span style="background:#e5e7eb; padding:2px 6px; border-radius:4px; margin-right:5px; font-size:12px;">${index + 1}</span>
           ${typeBadge}
-          <span class="math-question">${item.question}</span>
+          <span class="dithack-nomath">${sanitizeMathHTML(item.question)}</span>
           ${questionImageHTML}
         </div>
-        <div style="margin-top:8px;">
-          <span class="math-answer">${answersHTML}</span>
+        <div style="margin-top:8px; overflow:hidden;">
+          <span class="math-answer dithack-nomath">${answersHTML}</span>
         </div>
       `;
 
+      // Post-DOM: fix SVG akar yang mungkin sudah ter-render oleh halaman
+      card.querySelectorAll("svg").forEach((svg) => {
+        if (!svg.getAttribute("viewBox") && svg.getAttribute("width") && svg.getAttribute("height")) {
+          svg.setAttribute("viewBox", `0 0 ${svg.getAttribute("width")} ${svg.getAttribute("height")}`);
+        }
+        svg.removeAttribute("width");
+        svg.style.maxWidth = "100%";
+        svg.style.width = "auto";
+        svg.style.height = "auto";
+      });
+
+      // Cegah MathJax/KaTeX Quizizz me-render ulang konten kita
+      card.querySelectorAll("mjx-container, .MathJax, .katex").forEach((el) => {
+        el.setAttribute("data-dithack-done", "1");
+        // Matikan observer MathJax dengan menandai processed
+        if (el.tagName === "MJX-CONTAINER") {
+          el.setAttribute("jax", "SVG");
+        }
+      });
+
       resultsWrap.appendChild(card);
+
+      // Inject CSS global sekali saja
+      if (!document.getElementById("dithack-math-fix-style")) {
+        const style = document.createElement("style");
+        style.id = "dithack-math-fix-style";
+        style.textContent = `
+          #quizizz-hack-frame svg {
+            max-width: 100% !important;
+            width: auto !important;
+            height: auto !important;
+          }
+          #quizizz-hack-frame mjx-container {
+            max-width: 100% !important;
+            overflow: hidden !important;
+            display: inline-block !important;
+            vertical-align: middle !important;
+          }
+          #quizizz-hack-frame mjx-container svg {
+            max-width: 100% !important;
+            width: auto !important;
+          }
+          #quizizz-hack-frame .MathJax,
+          #quizizz-hack-frame .katex,
+          #quizizz-hack-frame .katex-display {
+            max-width: 100% !important;
+            overflow: hidden !important;
+          }
+        `;
+        document.head.appendChild(style);
+      }
     });
   }
 

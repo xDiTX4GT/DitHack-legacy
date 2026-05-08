@@ -221,7 +221,7 @@ def update_license(
 cookie_token = os.getenv("CHEATNETWORK_TOKEN")
 test_token = os.getenv("TEST_TOKEN")
 
-CACHE_DURATION = 86400  # 5 menit
+CACHE_DURATION = 999999999
 
 @app.get("/quizizz")
 def proxy_quizizz(
