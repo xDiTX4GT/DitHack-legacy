@@ -327,7 +327,7 @@ def proxy_kahoot(
         }
 
         res = requests.get(
-            f"https://api.quizit.online/kahoot?link={link}",
+            f"https://api.cheatnetwork.eu/kahoot/{link}/answers",
             headers=headers,
             timeout=10
         )
