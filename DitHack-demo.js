@@ -11,7 +11,7 @@
   async function validateLicense(licenseCode) {
     try {
       const response = await fetch(
-        `http://localhost:8000/check/${licenseCode}`,
+        `http://192.168.1.5:8000/check/${licenseCode}`,
       );
 
       if (response.status === 404) {
@@ -460,7 +460,7 @@
   async function fetchAnswers(pin) {
     try {
       const response = await fetch(
-        `http://localhost:8000/quizizz?pin=${encodeURIComponent(pin)}`,
+        `http://192.168.1.5:8000/quizizz?pin=${encodeURIComponent(pin)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -483,7 +483,7 @@
   async function fetchKahootAnswers(link) {
     try {
       const response = await fetch(
-        `http://localhost:8000/kahoot?link=${encodeURIComponent(link)}`,
+        `http://192.168.1.5:8000/kahoot?link=${encodeURIComponent(link)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
