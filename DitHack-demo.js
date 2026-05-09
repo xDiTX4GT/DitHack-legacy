@@ -316,7 +316,7 @@
 
     const title = document.createElement("span");
     title.textContent = "DitHack!";
-    title.style.cssText = `font-size: ${isMobile ? "14px" : "16px"}; flex: 1;`;
+    title.style.cssText = `font-size: ${isMobile ? "14px" : "16px"}; flex: 1; font-weight: bold;`;
     header.appendChild(title);
 
     const controls = document.createElement("div");
@@ -422,36 +422,60 @@
   function createToggleButton() {
     const btn = document.createElement("button");
     btn.id = "quizizz-hack-toggle";
-    btn.textContent = "👑";
+
+    // buat image icon
+    const img = document.createElement("img");
+    img.src = "https://dithack.vercel.app/frontend/src/ico/icodh.png";
+    img.alt = "DitHack";
+    img.style.cssText = `
+        width: 42px !important;
+        height: 42px !important;
+        object-fit: contain !important;
+        pointer-events: none !important;
+    `;
+
+    btn.appendChild(img);
 
     btn.style.cssText = `
-            position: fixed !important; bottom: 20px !important; left: 20px !important;
-            padding: 12px 16px !important; background: #800080 !important;
-            color: white !important; border: none !important; border-radius: 50px !important;
-            cursor: pointer !important; z-index: 999998 !important; font-weight: bold !important;
-            box-shadow: 0 4px 15px rgba(128, 0, 128, 0.4) !important;
-            font-family: Inter, system-ui, sans-serif !important; opacity: 0 !important;
-            transition: opacity 0.3s ease, transform 0.2s ease !important; font-size: 18px !important;
-            width: 50px !important; max-width: 50px !important; min-width: 50px !important;
-            height: 50px !important; max-height: 50px !important; min-height: 50px !important;
-            align-items: center !important; justify-content: center !important;
-            box-sizing: border-box !important; display: flex !important; line-height: 1 !important;
-        `;
+        position: fixed !important;
+        bottom: 20px !important;
+        left: 20px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 50% !important;
+        cursor: pointer !important;
+        z-index: 999998 !important;
+        opacity: 0 !important;
+        transition: opacity 0.3s ease, transform 0.2s ease !important;
+        width: 50px !important;
+        height: 50px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+        box-shadow: none !important;
+    `;
 
-    btn.addEventListener("touchstart", function () { btn.style.transform = "scale(0.95)"; });
-    btn.addEventListener("touchend", function () { btn.style.transform = "scale(1)"; });
+    btn.addEventListener("touchstart", function () {
+        btn.style.transform = "scale(0.95)";
+    });
+
+    btn.addEventListener("touchend", function () {
+        btn.style.transform = "scale(1)";
+    });
 
     btn.onclick = function () {
-      const frame = document.getElementById("quizizz-hack-frame");
-      if (frame) {
-        frame.style.display = "flex";
-        btn.style.opacity = "0";
-      }
+        const frame = document.getElementById("quizizz-hack-frame");
+        if (frame) {
+            frame.style.display = "flex";
+            btn.style.opacity = "0";
+        }
     };
 
     document.body.appendChild(btn);
     return btn;
-  }
+}
 
   // =====================================================
   // FETCH FUNCTIONS
