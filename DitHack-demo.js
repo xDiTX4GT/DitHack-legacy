@@ -11,7 +11,7 @@
   async function validateLicense(licenseCode) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/check/${licenseCode}`,
+        `http://localhost:8000/check/${licenseCode}`,
       );
 
       if (response.status === 404) {
@@ -460,7 +460,7 @@
   async function fetchAnswers(pin) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/quizizz?pin=${encodeURIComponent(pin)}`,
+        `http://localhost:8000/quizizz?pin=${encodeURIComponent(pin)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -483,7 +483,7 @@
   async function fetchKahootAnswers(link) {
     try {
       const response = await fetch(
-        `https://api-dithack.up.railway.app/kahoot?link=${encodeURIComponent(link)}`,
+        `http://localhost:8000/kahoot?link=${encodeURIComponent(link)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -637,13 +637,13 @@
   // =====================================================
 
   /**
-   * Ekstrak teks bersih dari HTML Quizizz yang mengandung math duplikat.
+   * Sanitasi HTML KaTeX dari Quizizz.
    *
-   * Strategi:
-   * 1. Jika ada mjx-container → ambil teks dari mjx-container saja (buang text node saudaranya)
-   * 2. Hapus <blank> tag (soal isian Quizizz) → ganti dengan "___"
-   * 3. Hapus <script> math inline
-   * 4. Kembalikan innerHTML yang sudah bersih
+   * Root cause dari JSON asli:
+   * 1. Duplikat teks → <span class="katex-mathml"> berisi <math> MathML yang
+   *    ditampilkan browser sebagai teks biasa di luar konteks halaman Quizizz
+   * 2. Garis akar overflow → SVG KaTeX pakai width="400em", bergantung pada
+   *    .hide-tail { overflow:hidden } milik CSS Quizizz yang tidak ada di frame kita
    */
   function sanitizeMathHTML(html) {
     if (!html) return "";
@@ -651,48 +651,48 @@
     const tmp = document.createElement("div");
     tmp.innerHTML = html;
 
-    // Hapus script math inline
+    // Hapus script math inline (jaga-jaga)
     tmp.querySelectorAll('script[type="math/tex"], script[type="math/asciimath"]').forEach((s) => s.remove());
 
-    // Ganti <blank> tag dengan teks "___"
+    // Hapus <blank> tag beserta <br> yang ada sebelumnya
+    // (soal isian Quizizz: "Pertanyaan?<br><br><blank id="..."></blank>")
     tmp.querySelectorAll("blank").forEach((b) => {
-      b.replaceWith("___");
-    });
-
-    // Duplikat fix: Quizizz menyimpan pola:
-    //   [text node: "teks LaTeX mentah"] [mjx-container: rendered]
-    // Kita hapus text node yang langsung sebelum/sesudah mjx-container
-    tmp.querySelectorAll("mjx-container").forEach((mjx) => {
-      // Hapus text node LaTeX mentah SEBELUM mjx-container (biasanya sumber duplikat)
-      let prev = mjx.previousSibling;
+      // Hapus <br> sebelum blank
+      let prev = b.previousSibling;
       while (prev) {
         const toRemove = prev;
         prev = prev.previousSibling;
-        if (toRemove.nodeType === Node.TEXT_NODE) {
-          const t = toRemove.textContent;
-          // Hapus jika berisi LaTeX ($...$ atau \(...\) atau \[...\])
-          if (/\$|\\\(|\\\[|\\frac|\\sqrt|\\times|\\cdot/.test(t)) {
-            toRemove.remove();
-          }
+        if (toRemove.nodeName === "BR" ||
+            (toRemove.nodeType === Node.TEXT_NODE && toRemove.textContent.trim() === "")) {
+          toRemove.remove();
         } else {
-          break; // berhenti jika bukan text node
+          break;
         }
       }
-      // Batasi ukuran mjx-container
-      mjx.style.cssText += "max-width:100% !important; overflow:hidden !important; vertical-align:middle !important;";
-      mjx.setAttribute("data-dithack-done", "1");
+      b.remove();
     });
 
-    // Fix SVG akar: batasi lebar semua SVG di dalam tmp
-    tmp.querySelectorAll("svg").forEach((svg) => {
-      svg.style.maxWidth = "100%";
-      svg.style.height = "auto";
-      // Paksa viewBox agar SVG scale down, bukan overflow
-      if (!svg.getAttribute("viewBox") && svg.getAttribute("width") && svg.getAttribute("height")) {
-        svg.setAttribute("viewBox", `0 0 ${svg.getAttribute("width")} ${svg.getAttribute("height")}`);
-      }
-      svg.removeAttribute("width"); // hapus width absolut
-      svg.style.width = "auto";
+    // FIX DUPLIKAT:
+    // .katex-mathml adalah versi MathML untuk aksesibilitas/screen reader.
+    // Di halaman Quizizz, CSS mereka menyembunyikannya (clip/position:absolute).
+    // Di frame kita tidak ada CSS itu, jadi tampil sebagai teks duplikat.
+    // Hapus katex-mathml sepenuhnya (source MathML, bukan rendered HTML)
+    // Di halaman Quizizz ada CSS yang menyembunyikannya, di frame kita tidak ada
+    tmp.querySelectorAll(".katex-mathml").forEach((el) => el.remove());
+
+    // FIX GARIS AKAR: KaTeX CSS dari CDN sudah handle rendering,
+    // tapi kita tetap perlu pastikan .hide-tail overflow:hidden (inline style
+    // lebih kuat dari stylesheet eksternal untuk override konflik)
+    tmp.querySelectorAll(".hide-tail").forEach((el) => {
+      el.style.overflow = "hidden";
+      el.style.display = "inline-block";
+    });
+
+    // katex-display: inline agar menyatu dengan teks soal
+    tmp.querySelectorAll(".katex-display").forEach((el) => {
+      el.style.display = "inline-block";
+      el.style.margin = "0 0.1em";
+      el.style.verticalAlign = "middle";
     });
 
     return tmp.innerHTML;
@@ -804,53 +804,56 @@
         </div>
       `;
 
-      // Post-DOM: fix SVG akar yang mungkin sudah ter-render oleh halaman
-      card.querySelectorAll("svg").forEach((svg) => {
-        if (!svg.getAttribute("viewBox") && svg.getAttribute("width") && svg.getAttribute("height")) {
-          svg.setAttribute("viewBox", `0 0 ${svg.getAttribute("width")} ${svg.getAttribute("height")}`);
-        }
-        svg.removeAttribute("width");
-        svg.style.maxWidth = "100%";
-        svg.style.width = "auto";
-        svg.style.height = "auto";
-      });
-
-      // Cegah MathJax/KaTeX Quizizz me-render ulang konten kita
-      card.querySelectorAll("mjx-container, .MathJax, .katex").forEach((el) => {
+      // Cegah KaTeX/MathJax Quizizz me-render ulang elemen kita
+      // (KaTeX biasanya cari elemen yang belum punya class "katex" → sudah aman)
+      // (MathJax biasanya cari elemen dengan class tertentu → tandai done)
+      card.querySelectorAll("mjx-container, .MathJax").forEach((el) => {
         el.setAttribute("data-dithack-done", "1");
-        // Matikan observer MathJax dengan menandai processed
-        if (el.tagName === "MJX-CONTAINER") {
-          el.setAttribute("jax", "SVG");
-        }
       });
 
       resultsWrap.appendChild(card);
 
-      // Inject CSS global sekali saja
+      // Inject KaTeX CSS dari CDN (sekali saja) agar formula render sempurna
+      if (!document.getElementById("dithack-katex-css")) {
+        const link = document.createElement("link");
+        link.id = "dithack-katex-css";
+        link.rel = "stylesheet";
+        link.href = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css";
+        document.head.appendChild(link);
+      }
+
+      // Inject override CSS (sekali saja) untuk fix overflow & hide duplikat
       if (!document.getElementById("dithack-math-fix-style")) {
         const style = document.createElement("style");
         style.id = "dithack-math-fix-style";
         style.textContent = `
-          #quizizz-hack-frame svg {
+          /* Sembunyikan katex-mathml (duplikat teks) */
+          #quizizz-hack-frame .katex-mathml { display: none !important; }
+
+          /* katex-display: inline agar menyatu dengan teks soal */
+          #quizizz-hack-frame .katex-display {
+            display: inline-block !important;
+            margin: 0 0.15em !important;
+            vertical-align: middle !important;
             max-width: 100% !important;
-            width: auto !important;
-            height: auto !important;
+            overflow: hidden !important;
           }
-          #quizizz-hack-frame mjx-container {
-            max-width: 100% !important;
+
+          /* Kunci fix garis akar: .hide-tail harus overflow:hidden */
+          #quizizz-hack-frame .hide-tail {
             overflow: hidden !important;
             display: inline-block !important;
-            vertical-align: middle !important;
           }
-          #quizizz-hack-frame mjx-container svg {
+
+          /* SVG akar: width="400em" dihapus di JS, pastikan max-width via CSS */
+          #quizizz-hack-frame .katex svg {
             max-width: 100% !important;
             width: auto !important;
           }
-          #quizizz-hack-frame .MathJax,
-          #quizizz-hack-frame .katex,
-          #quizizz-hack-frame .katex-display {
+
+          /* Pastikan card tidak overflow */
+          #quizizz-hack-frame .katex {
             max-width: 100% !important;
-            overflow: hidden !important;
           }
         `;
         document.head.appendChild(style);
