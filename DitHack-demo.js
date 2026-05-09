@@ -1061,6 +1061,7 @@
 
     // Search
     searchBar.addEventListener("input", function () {
+      if (!cachedData) return; // belum ada data, jangan lakukan apa-apa
       const term = this.value;
       if (currentGameType === "kahoot") {
         renderKahootCards(term);
@@ -1072,6 +1073,7 @@
     // Clear
     clearBtn.addEventListener("click", function () {
       searchBar.value = "";
+      if (!cachedData) return; // belum ada data, jangan lakukan apa-apa
       if (currentGameType === "kahoot") {
         renderKahootCards();
       } else {
