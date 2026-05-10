@@ -142,9 +142,9 @@
       const result = await validateLicense(code);
 
       if (result.valid) {
-        message.textContent = "✓ " + result.message;
+        message.textContent = result.message;
         message.style.color = "#00aa00";
-        submitBtn.textContent = "✓ Aktif!";
+        submitBtn.textContent = "Aktif!";
         submitBtn.style.background = "#008800";
 
         localStorage.setItem("auth", code);
@@ -154,7 +154,7 @@
           initMainApp();
         }, 1500);
       } else {
-        message.textContent = "✗ " + result.message;
+        message.textContent = result.message;
         message.style.color = "#ff6b6b";
         submitBtn.textContent = "Login";
         submitBtn.disabled = false;
@@ -907,13 +907,13 @@
       "display:flex; gap:8px; margin-bottom:12px; justify-content:center;";
 
     const quizizzBtn = document.createElement("button");
-    quizizzBtn.textContent = "📝 Wayground";
+    quizizzBtn.textContent = "Wayground";
     quizizzBtn.dataset.type = "quizizz";
     quizizzBtn.style.cssText =
       "flex:1; padding:10px; background:#4b4bfF; color:white; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:bold;";
 
     const kahootBtn = document.createElement("button");
-    kahootBtn.textContent = "🎯 Kahoot";
+    kahootBtn.textContent = "Kahoot";
     kahootBtn.dataset.type = "kahoot";
     kahootBtn.style.cssText =
       "flex:1; padding:10px; background:#ccc; color:#333; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:bold;";
@@ -960,7 +960,7 @@
 
       const resultsEl = document.getElementById("quizizz-results");
       resultsEl.innerHTML =
-        '<div style="text-align:center; color:#666; padding:20px;">⏳ Memuat data...</div>';
+        '<div style="text-align:center; color:#666; padding:20px;">Memuat data...</div>';
 
       if (currentGameType === "quizizz") {
         cachedData = await fetchAnswers(inputValue);
@@ -969,7 +969,7 @@
           renderNormalizedCards(normalized, "", "#4b4bfF");
         } else {
           resultsEl.innerHTML =
-            '<div style="text-align:center; color:#ef4444; padding:20px;">❌ Gagal mengambil data</div>';
+            '<div style="text-align:center; color:#ef4444; padding:20px;">Gagal mengambil data</div>';
         }
       } else {
         cachedData = await fetchKahootAnswers(inputValue);
@@ -978,7 +978,7 @@
           renderNormalizedCards(normalized, "", "#ff6b35");
         } else {
           resultsEl.innerHTML =
-            '<div style="text-align:center; color:#ef4444; padding:20px;">❌ Gagal mengambil data</div>';
+            '<div style="text-align:center; color:#ef4444; padding:20px;">Gagal mengambil data</div>';
         }
       }
     };
@@ -1036,7 +1036,7 @@
     } else {
       const resultsEl = document.getElementById("quizizz-results");
       resultsEl.innerHTML =
-        '<div style="text-align:center; color:#666; padding:20px;">⏳ Memuat data...</div>';
+        '<div style="text-align:center; color:#666; padding:20px;">Memuat data...</div>';
       cachedData = await fetchAnswers(pin);
 
       const normalized = normalizeAnswers(cachedData);
@@ -1044,7 +1044,7 @@
         renderNormalizedCards(normalized, "", "#4b4bfF");
       } else {
         resultsWrap.innerHTML =
-          '<div style="text-align:center; color:#ef4444; padding:20px;">❌ Gagal mengambil data. Coba masukkan PIN manual.</div>';
+          '<div style="text-align:center; color:#ef4444; padding:20px;">Gagal mengambil data. Coba masukkan PIN manual.</div>';
 
         const inputWrap = document.createElement("div");
         inputWrap.style.cssText =
@@ -1204,5 +1204,5 @@
   // Start
   checkLicense();
 
-  console.log("✅ DitHack loaded!");
+  console.log("DitHack loaded!");
 })();
