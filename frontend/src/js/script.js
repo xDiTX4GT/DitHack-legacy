@@ -1,4 +1,3 @@
-alert("Tools sedang dalam perbaikan, estimasi 1 minggu");
 const routes = {
   "#home": "page-home",
   "#install": "page-install",
