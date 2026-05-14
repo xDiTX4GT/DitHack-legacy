@@ -1,15 +1,14 @@
+**Shows the Answer directly in the Wayground & Kahoot tab!**
 **Developer: Adithya Wijaya**
 
 **Full Release:**
 
-- add create, delete, update licenses
-- add Web Admin
-- add API UI
-- DB: PostgreSQL
-- SPA Style
-- Fix some bugs
-- add server list
-- new server cheatnetwork
+- Tidak terdeteksi.
+- Jawaban pasti benar.
+- Menggunakan sistem Pop Up.
+- Bisa search soal.
+- Bisa di Hide & Minimize.
+- Nilai auto 100!
 
 ## Server List:
 
