@@ -262,7 +262,7 @@ def proxy_quizizz(
         res = requests.get(
             f"https://api.cheatnetwork.eu/quizizz/{pin}/answers",
             headers=headers,
-            timeout=(5, 15)
+            timeout=20
         )
 
         res.raise_for_status()
@@ -329,7 +329,7 @@ def proxy_kahoot(
         res = requests.get(
             f"https://api.cheatnetwork.eu/kahoot/{link}/answers",
             headers=headers,
-            timeout=(5, 15)
+            timeout=20
         )
 
         res.raise_for_status()
