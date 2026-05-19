@@ -1,7 +1,8 @@
 (Dev) Need TO-DO:
 - tambahkan sistem 1 token 1 device (token tidak bisa digunakan device lain ketika token sudah digunakan), dan tambahkan fitur logout.
-- menimbun akun cheatnetwork untuk stok token cookie.
+- menimbun akun cheatnetwork untuk stok token cookie. per akun punya 40 monthly uses
 - tambahkan sistem deteksi berapa sisa penggunaan token cookie, dan jika usage token cookie hampir limit maka otomatis di pindahkan ke token cookie lain.
+- tambahkan sistem update token cookie dari cheatnetwork secara otomatis kalau memungkinkan
 
 **Shows the Answer directly in the Wayground & Kahoot tab!**
 
