@@ -38,8 +38,8 @@ class SaleLog(Base):
     id = Column(Integer, primary_key=True, index=True)
     license_code = Column(String(100), index=True)
     owner = Column(String(100))
-    amount = Column(Integer, default=0)          # amount in IDR (or your currency)
-    payment_method = Column(String(50))          # "Transfer", "DANA", "OVO", "GoPay", etc.
+    amount = Column(Integer, default=0)         
+    payment_method = Column(String(50))          
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
 
@@ -50,7 +50,7 @@ class UsageLog(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     license_code = Column(String(100), index=True)
-    endpoint = Column(String(50))               # "quizizz" or "kahoot"
+    endpoint = Column(String(50))            
     pin = Column(String(200))
     status_code = Column(Integer, default=200)
     created_at = Column(DateTime, server_default=func.now())

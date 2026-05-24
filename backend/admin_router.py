@@ -1,11 +1,3 @@
-"""
-admin_router.py — all /api/admin/* endpoints for the custom admin panel.
-
-Include this in main.py with:
-    from backend.admin_router import router as admin_router
-    app.include_router(admin_router)
-"""
-
 import os
 from datetime import datetime, date, timedelta
 from typing import Optional
