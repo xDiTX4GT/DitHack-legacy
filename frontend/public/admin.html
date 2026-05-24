@@ -1857,6 +1857,7 @@
               <option>GoPay</option>
               <option>ShopeePay</option>
               <option>QRIS</option>
+              <option>Cash</option>
               <option>Lainnya</option>
             </select>
           </div>
@@ -2139,6 +2140,20 @@
       function renderStatCards(s) {
         const cards = [
           {
+            icon: "💰",
+            label: "Total Pendapatan",
+            value: fmt(s.total_revenue),
+            meta: `Bulan ini: ${fmt(s.month_revenue)}`,
+            color: "amber",
+          },
+          {
+            icon: "📦",
+            label: "Total Penjualan",
+            value: s.total_sales,
+            meta: "semua waktu",
+            color: "violet",
+          },
+          {
             icon: "🔑",
             label: "Total Lisensi",
             value: s.total_licenses,
@@ -2151,20 +2166,6 @@
             value: s.active_licenses,
             meta: `${s.expired_licenses} expired`,
             color: "green",
-          },
-          {
-            icon: "💰",
-            label: "Total Revenue",
-            value: fmt(s.total_revenue),
-            meta: `Bulan ini: ${fmt(s.month_revenue)}`,
-            color: "amber",
-          },
-          {
-            icon: "📦",
-            label: "Total Penjualan",
-            value: s.total_sales,
-            meta: "semua waktu",
-            color: "violet",
           },
           {
             icon: "📡",
