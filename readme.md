@@ -41,6 +41,16 @@ javascript: (function () {
 })();
 ```
 
+**DitHack Lokal:**
+
+```javascript
+javascript: (function () {
+  let s = document.createElement("script");
+  s.src = "https://dithack.vercel.app/DitHack-Lokal.js?v=" + Date.now();
+  document.head.appendChild(s);
+})();
+```
+
 ### Backup Server
 
 **DitHack:**
