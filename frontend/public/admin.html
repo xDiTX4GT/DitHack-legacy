@@ -2844,19 +2844,26 @@
 
       function formatDate(str) {
         if (!str) return "—";
+
         try {
           const d = new Date(str.replace(" ", "T"));
+
+          // tambah timezone WITA (+8)
+          d.setHours(d.getHours() + 8);
+
           return (
             d.toLocaleDateString("id-ID", {
               day: "2-digit",
-              month: "short",
+              month: "long",
               year: "numeric",
             }) +
             " " +
-            d.toLocaleTimeString("id-ID", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+            d
+              .toLocaleTimeString("id-ID", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+              .replace(":", ".")
           );
         } catch {
           return str;
