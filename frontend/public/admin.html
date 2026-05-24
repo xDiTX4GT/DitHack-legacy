@@ -440,6 +440,21 @@
         overflow: hidden;
       }
 
+      #main {
+        margin-left: var(--sidebar-w);
+        width: calc(100vw - var(--sidebar-w));
+        min-width: 0;
+      }
+
+      #content {
+        width: 100%;
+        max-width: 100%;
+      }
+
+      .page {
+        width: 100%;
+      }
+
       /* Topbar */
       #topbar {
         height: var(--topbar-h);
@@ -543,9 +558,10 @@
 ══════════════════════════════════════════════════ */
       .stats-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
         gap: 16px;
         margin-bottom: 24px;
+        width: 100%;
       }
 
       .stat-card {
@@ -652,9 +668,10 @@
 ══════════════════════════════════════════════════ */
       .charts-grid {
         display: grid;
-        grid-template-columns: 2fr 1fr;
+        grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
         gap: 16px;
         margin-bottom: 24px;
+        width: 100%;
       }
 
       .chart-wrap {
@@ -1129,6 +1146,134 @@
       .confirm-danger .btn-full:hover {
         background: #e05570;
       }
+
+      #menu-toggle {
+        display: none;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 18px;
+      }
+
+      @media (max-width: 720px) {
+        #menu-toggle {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        #sidebar {
+          width: 240px;
+          transform: translateX(-100%);
+          transition: transform 0.3s ease;
+          z-index: 9999;
+        }
+
+        #sidebar.open {
+          transform: translateX(0);
+        }
+
+        #main {
+          margin-left: 0;
+          width: 100%;
+        }
+
+        #topbar {
+          padding: 0 14px;
+        }
+
+        #content {
+          padding: 14px;
+        }
+
+        .stats-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .charts-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .bottom-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .stat-value {
+          font-size: 22px;
+        }
+
+        .card {
+          padding: 16px;
+        }
+
+        .chart-wrap {
+          height: 180px;
+        }
+
+        table {
+          min-width: 700px;
+        }
+      }
+
+      #sidebar-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        visibility: hidden;
+        transition: 0.25s;
+        z-index: 9998;
+      }
+
+      #sidebar-overlay.show {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      @media (min-width: 721px) {
+        #sidebar-overlay {
+          display: none;
+        }
+      }
+
+      .sales-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      @media (max-width: 720px) {
+        .sales-stats-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .page-header {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+        }
+
+        .page-header .btn {
+          width: 100%;
+        }
+
+        .stat-card {
+          min-height: 120px;
+        }
+
+        .stat-value {
+          font-size: 18px;
+          word-break: break-word;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1162,7 +1307,7 @@
           id="login-btn"
           style="margin-top: 8px"
         >
-          Masuk
+          Login
         </button>
       </div>
     </div>
@@ -1170,6 +1315,7 @@
     <!-- ══════ APP ══════ -->
     <div id="app">
       <!-- Sidebar -->
+      <div id="sidebar-overlay"></div>
       <aside id="sidebar">
         <div class="sidebar-brand">
           <div class="brand-icon">
@@ -1226,6 +1372,7 @@
       <!-- Main -->
       <div id="main">
         <div id="topbar">
+          <button id="menu-toggle">☰</button>
           <div id="page-title">Dashboard</div>
           <div class="topbar-spacer"></div>
           <div class="flex items-center gap-2">
@@ -1482,11 +1629,7 @@
               </button>
             </div>
 
-            <div
-              class="stats-grid"
-              style="grid-template-columns: repeat(3, 1fr)"
-              id="sales-stats"
-            >
+            <div class="sales-stats-grid" id="sales-stats">
               <!-- injected by JS -->
             </div>
 
@@ -1820,10 +1963,15 @@
       function confirm(title, msg, cb) {
         document.getElementById("confirm-title").textContent = title;
         document.getElementById("confirm-msg").textContent = msg;
+
+        // ganti tulisan tombol
+        document.getElementById("confirm-ok-btn").textContent = "Ya";
+
         document.getElementById("confirm-ok-btn").onclick = () => {
           closeModal("modal-confirm");
           cb();
         };
+
         openModal("modal-confirm");
       }
 
@@ -1882,9 +2030,16 @@
 
       /* ── Logout ── */
       document.getElementById("logout-btn").onclick = () => {
+        // tutup sidebar mobile
+        if (window.innerWidth <= 720) {
+          sidebar.classList.remove("open");
+          overlay.classList.remove("show");
+        }
+
         confirm("Logout", "Yakin ingin keluar?", () => {
           sessionStorage.clear();
           API_KEY = null;
+
           document.getElementById("app").style.display = "none";
           document.getElementById("login-screen").style.display = "flex";
           document.getElementById("login-pass").value = "";
@@ -1895,9 +2050,29 @@
       document.querySelectorAll(".nav-item[data-page]").forEach((el) => {
         el.addEventListener("click", () => {
           const page = el.dataset.page;
+
           navTo(page);
+
+          if (window.innerWidth <= 720) {
+            sidebar.classList.remove("open");
+            overlay.classList.remove("show");
+          }
         });
       });
+
+      const menuToggle = document.getElementById("menu-toggle");
+      const sidebar = document.getElementById("sidebar");
+      const overlay = document.getElementById("sidebar-overlay");
+
+      menuToggle.onclick = () => {
+        sidebar.classList.toggle("open");
+        overlay.classList.toggle("show");
+      };
+
+      overlay.onclick = () => {
+        sidebar.classList.remove("open");
+        overlay.classList.remove("show");
+      };
 
       function navTo(page) {
         document
@@ -1960,7 +2135,6 @@
         const num = Number(n) || 0;
         return num.toLocaleString("id-ID");
       }
-
 
       function renderStatCards(s) {
         const cards = [
