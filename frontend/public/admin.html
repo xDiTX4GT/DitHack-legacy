@@ -1957,10 +1957,10 @@
       }
 
       function fmt(n) {
-        if (n >= 1_000_000) return "Rp " + (n / 1_000_000).toFixed(1) + "Jt";
-        if (n >= 1_000) return "Rp " + (n / 1_000).toFixed(0) + "K";
-        return "Rp " + n;
+        const num = Number(n) || 0;
+        return num.toLocaleString("id-ID");
       }
+
 
       function renderStatCards(s) {
         const cards = [
