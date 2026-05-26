@@ -241,14 +241,14 @@ function renderStatCards(s) {
     },
     {
       icon: '<i class="fa-solid fa-key"></i>',
-      label: "Total Lisensi",
+      label: "Jumlah Token",
       value: s.total_licenses,
       meta: `${s.active_licenses} aktif`,
       color: "blue",
     },
     {
       icon: '<i class="fa-solid fa-check"></i>',
-      label: "Lisensi Aktif",
+      label: "Token Aktif",
       value: s.active_licenses,
       meta: `${s.expired_licenses} expired`,
       color: "green",
