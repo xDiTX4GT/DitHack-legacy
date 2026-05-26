@@ -13,6 +13,10 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <link
       rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
       href="https://dithack.vercel.app/frontend/src/css/admin.css"
     />
   </head>
@@ -74,24 +78,24 @@
         <nav class="sidebar-nav">
           <div class="nav-section">Main</div>
           <div class="nav-item active" data-page="dashboard">
-            <span class="nav-icon">📊</span> Dashboard
+            <span class="nav-icon"> <i class="fa-jelly fa-regular fa-chart-bar"></i> </span> Dashboard
           </div>
 
           <div class="nav-section">Data</div>
           <div class="nav-item" data-page="licenses">
-            <span class="nav-icon">🔑</span> Lisensi
+            <span class="nav-icon"><i class="fa-solid fa-key"></i></span> Lisensi
             <span class="nav-badge" id="nav-badge-lic">—</span>
           </div>
           <div class="nav-item" data-page="cache">
-            <span class="nav-icon">🗄️</span> Cache DB
+            <span class="nav-icon"><i class="fa-solid fa-database"></i></span> Cache DB
           </div>
 
           <div class="nav-section">Transaksi</div>
           <div class="nav-item" data-page="sales">
-            <span class="nav-icon">💰</span> Penjualan
+            <span class="nav-icon"><i class="fa-solid fa-rupiah-sign"></i></span> Penjualan
           </div>
           <div class="nav-item" data-page="usage">
-            <span class="nav-icon">📈</span> Penggunaan
+            <span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span> Penggunaan
           </div>
         </nav>
 
@@ -104,7 +108,7 @@
             </div>
           </div>
           <button class="btn btn-ghost btn-full btn-sm" id="logout-btn">
-            🚪 Logout
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
           </button>
         </div>
       </aside>
@@ -172,7 +176,7 @@
                 </div>
                 <div class="activity-list" id="recent-activity">
                   <div class="empty-state">
-                    <div class="empty-icon">📋</div>
+                    <div class="empty-icon"><i class="fa-chisel fa-regular fa-clipboard"></i></div>
                     <div class="empty-desc">Memuat...</div>
                   </div>
                 </div>
@@ -194,7 +198,7 @@
 
             <div class="search-bar">
               <div class="search-input-wrap">
-                <span class="search-icon">🔍</span>
+                <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
                 <input
                   class="search-input"
                   id="lic-search"
@@ -252,7 +256,7 @@
                     <tr>
                       <td colspan="6">
                         <div class="empty-state">
-                          <div class="empty-icon">⏳</div>
+                          <div class="empty-icon"><i class="fa-solid fa-hourglass"></i></div>
                           <div class="empty-desc">Memuat...</div>
                         </div>
                       </td>
@@ -277,17 +281,17 @@
                 class="tab-btn active"
                 onclick="switchCacheTab('quizizz', this)"
               >
-                🎮 Quizizz
+                Quizizz
               </button>
               <button class="tab-btn" onclick="switchCacheTab('kahoot', this)">
-                🎯 Kahoot
+                Kahoot
               </button>
             </div>
 
             <div id="cache-quizizz-panel">
               <div class="page-header" style="margin-bottom: 12px">
                 <div class="search-input-wrap">
-                  <span class="search-icon">🔍</span>
+                  <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
                   <input
                     class="search-input"
                     id="qz-search"
@@ -300,7 +304,7 @@
                   class="btn btn-danger btn-sm"
                   onclick="clearCache('quizizz')"
                 >
-                  🗑️ Hapus Semua
+                  <i class="fa-solid fa-trash"></i> Hapus Semua
                 </button>
               </div>
               <div class="card" style="padding: 0">
@@ -323,7 +327,7 @@
             <div id="cache-kahoot-panel" style="display: none">
               <div class="page-header" style="margin-bottom: 12px">
                 <div class="search-input-wrap">
-                  <span class="search-icon">🔍</span>
+                  <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
                   <input
                     class="search-input"
                     id="kh-search"
@@ -336,7 +340,7 @@
                   class="btn btn-danger btn-sm"
                   onclick="clearCache('kahoot')"
                 >
-                  🗑️ Hapus Semua
+                  <i class="fa-solid fa-trash"></i> Hapus Semua
                 </button>
               </div>
               <div class="card" style="padding: 0">
@@ -411,13 +415,13 @@
                 <p>Aktivitas penggunaan API</p>
               </div>
               <button class="btn btn-danger btn-sm" onclick="clearUsage()">
-                🗑️ Bersihkan Log
+                <i class="fa-solid fa-trash"></i> Bersihkan Log
               </button>
             </div>
 
             <div class="search-bar">
               <div class="search-input-wrap">
-                <span class="search-icon">🔍</span>
+                <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
                 <input
                   class="search-input"
                   id="usage-search"

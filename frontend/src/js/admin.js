@@ -226,42 +226,42 @@ function fmt(n) {
 function renderStatCards(s) {
   const cards = [
     {
-      icon: "💰",
+      icon: '<i class="fa-solid fa-sack-dollar"></i>',
       label: "Total Pendapatan",
       value: fmt(s.total_revenue),
       meta: `Bulan ini: ${fmt(s.month_revenue)}`,
       color: "amber",
     },
     {
-      icon: "📦",
+      icon: '<i class="fa-solid fa-box"></i>',
       label: "Total Penjualan",
       value: s.total_sales,
       meta: "semua waktu",
       color: "violet",
     },
     {
-      icon: "🔑",
+      icon: '<i class="fa-solid fa-key"></i>',
       label: "Total Lisensi",
       value: s.total_licenses,
       meta: `${s.active_licenses} aktif`,
       color: "blue",
     },
     {
-      icon: "✅",
+      icon: '<i class="fa-solid fa-check"></i>',
       label: "Lisensi Aktif",
       value: s.active_licenses,
       meta: `${s.expired_licenses} expired`,
       color: "green",
     },
     {
-      icon: "📡",
+      icon: '<i class="fa-solid fa-satellite-dish"></i>',
       label: "API Hari Ini",
       value: s.usage_today,
       meta: `Total: ${s.usage_total}`,
       color: "cyan",
     },
     {
-      icon: "🗄️",
+      icon: '<i class="fa-solid fa-database"></i>',
       label: "Cache Tersimpan",
       value: s.cache_quizizz + s.cache_kahoot,
       meta: `Q:${s.cache_quizizz} K:${s.cache_kahoot}`,
@@ -437,7 +437,7 @@ async function loadRecentActivity() {
     const container = document.getElementById("recent-activity");
     if (!logs.length) {
       container.innerHTML =
-        '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-desc">Belum ada aktivitas</div></div>';
+        '<div class="empty-state"><div class="empty-icon"><i class="fa-chisel fa-regular fa-clipboard"></i></div><div class="empty-desc">Belum ada aktivitas</div></div>';
       return;
     }
     container.innerHTML = logs
@@ -487,7 +487,7 @@ function renderLicenses() {
   const tbody = document.getElementById("lic-tbody");
   if (!filtered.length) {
     tbody.innerHTML =
-      '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🔑</div><div class="empty-title">Tidak ada lisensi</div></div></td></tr>';
+      '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-key"></i></div><div class="empty-title">Tidak ada lisensi</div></div></td></tr>';
     return;
   }
 
@@ -502,8 +502,8 @@ function renderLicenses() {
       <td>${statusBadge(l.status)}</td>
       <td>
         <div class="flex gap-2">
-          <button class="btn btn-ghost btn-sm btn-icon" onclick="editLicense('${l.code}')" title="Edit">✏️</button>
-          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteLicense('${l.code}')" title="Hapus">🗑️</button>
+          <button class="btn btn-ghost btn-sm btn-icon" onclick="editLicense('${l.code}')" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteLicense('${l.code}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
         </div>
       </td>
     </tr>
@@ -635,7 +635,7 @@ function renderCacheQz() {
   const data = cacheQData.filter((i) => i.pin.toLowerCase().includes(q));
   const tbody = document.getElementById("qz-tbody");
   if (!data.length) {
-    tbody.innerHTML = emptyRow(4, "Tidak ada cache Quizizz", "🎮");
+    tbody.innerHTML = emptyRow(4, "Tidak ada cache Quizizz");
     return;
   }
   tbody.innerHTML = data
@@ -645,7 +645,7 @@ function renderCacheQz() {
       <td class="mono text-muted">${idx + 1}</td>
       <td><span class="mono">${i.pin}</span></td>
       <td><span class="mono text-sm text-muted">${formatDate(i.updated_at)}</span></td>
-      <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCacheItem('quizizz','${i.pin}')" title="Hapus">🗑️</button></td>
+      <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCacheItem('quizizz','${i.pin}')" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
     </tr>
   `,
     )
@@ -657,7 +657,7 @@ function renderCacheKh() {
   const data = cacheKData.filter((i) => i.pin.toLowerCase().includes(q));
   const tbody = document.getElementById("kh-tbody");
   if (!data.length) {
-    tbody.innerHTML = emptyRow(4, "Tidak ada cache Kahoot", "🎯");
+    tbody.innerHTML = emptyRow(4, "Tidak ada cache Kahoot");
     return;
   }
   tbody.innerHTML = data
@@ -667,7 +667,7 @@ function renderCacheKh() {
       <td class="mono text-muted">${idx + 1}</td>
       <td class="overflow-hidden"><span class="mono">${i.pin}</span></td>
       <td><span class="mono text-sm text-muted">${formatDate(i.updated_at)}</span></td>
-      <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCacheItem('kahoot','${i.pin}')" title="Hapus">🗑️</button></td>
+      <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCacheItem('kahoot','${i.pin}')" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
     </tr>
   `,
     )
@@ -742,19 +742,19 @@ function renderSalesStats() {
 
   document.getElementById("sales-stats").innerHTML = `
     <div class="stat-card amber">
-      <div class="stat-icon">💰</div>
+      <div class="stat-icon"><i class="fa-solid fa-sack-dollar"></i></div>
       <div class="stat-label">Total Pendapatan</div>
       <div class="stat-value">${fmt(total)}</div>
       <div class="stat-meta">${salesData.length} transaksi</div>
     </div>
     <div class="stat-card green">
-      <div class="stat-icon">📅</div>
+      <div class="stat-icon"><i class="fa-solid fa-calendar"></i></div>
       <div class="stat-label">Bulan Ini</div>
       <div class="stat-value">${fmt(monthTotal)}</div>
       <div class="stat-meta">${thisMonth.length} transaksi</div>
     </div>
     <div class="stat-card violet">
-      <div class="stat-icon">💳</div>
+      <div class="stat-icon"><i class="fa-solid fa-credit-card"></i></div>
       <div class="stat-label">Metode Terbanyak</div>
       <div class="stat-value" style="font-size:18px">${topMethod ? topMethod[0] : "—"}</div>
       <div class="stat-meta">${topMethod ? topMethod[1] + " transaksi" : "Belum ada"}</div>
@@ -765,7 +765,7 @@ function renderSalesStats() {
 function renderSales() {
   const tbody = document.getElementById("sales-tbody");
   if (!salesData.length) {
-    tbody.innerHTML = emptyRow(8, "Belum ada penjualan tercatat", "💰");
+    tbody.innerHTML = emptyRow(8, "Belum ada penjualan tercatat", <i class="fa-solid fa-sack-dollar"></i>);
     return;
   }
   tbody.innerHTML = salesData
@@ -779,7 +779,7 @@ function renderSales() {
       <td><span class="badge badge-blue">${s.payment_method}</span></td>
       <td class="text-muted text-sm">${s.notes || "—"}</td>
       <td><span class="mono text-sm text-muted">${formatDate(s.created_at)}</span></td>
-      <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteSale(${s.id})" title="Hapus">🗑️</button></td>
+      <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteSale(${s.id})" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
     </tr>
   `,
     )
@@ -859,7 +859,7 @@ function renderUsage() {
 
   const tbody = document.getElementById("usage-tbody");
   if (!filtered.length) {
-    tbody.innerHTML = emptyRow(6, "Tidak ada log ditemukan", "📈");
+    tbody.innerHTML = emptyRow(6, "Tidak ada log ditemukan", <i class="fa-solid fa-chart-line"></i>);
     return;
   }
   tbody.innerHTML = filtered
@@ -911,7 +911,7 @@ function clearUsage() {
 }
 
 /* ── Utilities ── */
-function emptyRow(cols, msg, icon = "📭") {
+function emptyRow(cols, msg, icon = <i class="fa-solid fa-mailbox"></i>) {
   return `<tr><td colspan="${cols}"><div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-title">${msg}</div></div></td></tr>`;
 }
 
