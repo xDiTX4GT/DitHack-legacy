@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -84,6 +85,12 @@ def get_db():
 
 
 # ─── Static routes ───────────────────────────────────────────────────────────
+
+app.mount(
+    "/static",
+    StaticFiles(directory=os.path.join(BASE_DIR, "..", "frontend", "public", "static")),
+    name="static"
+)
 
 @app.get("/")
 def root():
