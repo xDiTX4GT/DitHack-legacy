@@ -341,6 +341,7 @@ class SaleCreate(BaseModel):
     license_code: str
     owner: str
     amount: int
+    phone: str
     payment_method: str
     notes: Optional[str] = None
 
@@ -357,6 +358,7 @@ def list_sales(
             "license_code": s.license_code,
             "owner": s.owner,
             "amount": s.amount,
+            "phone": s.phone,
             "payment_method": s.payment_method,
             "notes": s.notes,
             "created_at": str(s.created_at),

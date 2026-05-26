@@ -32,7 +32,11 @@ async function api(path, opts = {}) {
 
 /* ── Toast ── */
 function toast(msg, type = "info") {
-  const icons = { success: '<i class="fa-solid fa-square-check"></i>', error: '<i class="fa-solid fa-circle-xmark"></i>', info: '<i class="fa-solid fa-circle-info"></i>' };
+  const icons = {
+    success: '<i class="fa-solid fa-square-check"></i>',
+    error: '<i class="fa-solid fa-circle-xmark"></i>',
+    info: '<i class="fa-solid fa-circle-info"></i>',
+  };
   const el = document.createElement("div");
   el.className = `toast ${type}`;
   el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
@@ -764,10 +768,16 @@ function renderSalesStats() {
 
 function renderSales() {
   const tbody = document.getElementById("sales-tbody");
+
   if (!salesData.length) {
-    tbody.innerHTML = emptyRow(8, "Belum ada penjualan tercatat", '<i class="fa-solid fa-sack-dollar"></i>');
+    tbody.innerHTML = emptyRow(
+      9,
+      "Belum ada penjualan tercatat",
+      '<i class="fa-solid fa-sack-dollar"></i>',
+    );
     return;
   }
+
   tbody.innerHTML = salesData
     .map(
       (s, i) => `
@@ -775,11 +785,16 @@ function renderSales() {
       <td class="mono text-muted">${i + 1}</td>
       <td><span class="mono">${s.license_code}</span></td>
       <td>${s.owner}</td>
+      <td><span class="mono text-sm">${s.phone || "—"}</span></td>
       <td><strong style="color:var(--emerald)">Rp ${s.amount.toLocaleString("id-ID")}</strong></td>
       <td><span class="badge badge-blue">${s.payment_method}</span></td>
       <td class="text-muted text-sm">${s.notes || "—"}</td>
       <td><span class="mono text-sm text-muted">${formatDate(s.created_at)}</span></td>
-      <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteSale(${s.id})" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
+      <td>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteSale(${s.id})" title="Hapus">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </td>
     </tr>
   `,
     )
@@ -789,6 +804,7 @@ function renderSales() {
 function openSaleModal() {
   document.getElementById("sale-code").value = "";
   document.getElementById("sale-owner").value = "";
+  document.getElementById("sale-phone").value = "";
   document.getElementById("sale-amount").value = "";
   document.getElementById("sale-notes").value = "";
   openModal("modal-sale");
@@ -797,24 +813,29 @@ function openSaleModal() {
 async function saveSale() {
   const code = document.getElementById("sale-code").value.trim();
   const owner = document.getElementById("sale-owner").value.trim();
+  const phone = document.getElementById("sale-phone").value.trim();
   const amount = parseInt(document.getElementById("sale-amount").value) || 0;
   const method = document.getElementById("sale-method").value;
   const notes = document.getElementById("sale-notes").value.trim();
-  if (!code || !owner) {
-    toast("Kode dan owner wajib diisi", "error");
+
+  if (!code || !owner || !phone) {
+    toast("Kode, owner, dan phone wajib diisi", "error");
     return;
   }
+
   try {
     await api("/api/admin/sales", {
       method: "POST",
       body: JSON.stringify({
         license_code: code,
         owner,
+        phone,
         amount,
         payment_method: method,
         notes: notes || null,
       }),
     });
+
     toast("Penjualan dicatat", "success");
     closeModal("modal-sale");
     loadSales();
@@ -859,7 +880,11 @@ function renderUsage() {
 
   const tbody = document.getElementById("usage-tbody");
   if (!filtered.length) {
-    tbody.innerHTML = emptyRow(6, "Tidak ada log ditemukan", '<i class="fa-solid fa-chart-line"></i>');
+    tbody.innerHTML = emptyRow(
+      6,
+      "Tidak ada log ditemukan",
+      '<i class="fa-solid fa-chart-line"></i>',
+    );
     return;
   }
   tbody.innerHTML = filtered
