@@ -32,7 +32,7 @@ async function api(path, opts = {}) {
 
 /* ── Toast ── */
 function toast(msg, type = "info") {
-  const icons = { success: "✅", error: "❌", info: "ℹ️" };
+  const icons = { success: '<i class="fa-solid fa-square-check"></i>', error: '<i class="fa-solid fa-circle-xmark"></i>', info: '<i class="fa-solid fa-circle-info"></i>' };
   const el = document.createElement("div");
   el.className = `toast ${type}`;
   el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
@@ -765,7 +765,7 @@ function renderSalesStats() {
 function renderSales() {
   const tbody = document.getElementById("sales-tbody");
   if (!salesData.length) {
-    tbody.innerHTML = emptyRow(8, "Belum ada penjualan tercatat", <i class="fa-solid fa-sack-dollar"></i>);
+    tbody.innerHTML = emptyRow(8, "Belum ada penjualan tercatat", '<i class="fa-solid fa-sack-dollar"></i>');
     return;
   }
   tbody.innerHTML = salesData
@@ -859,7 +859,7 @@ function renderUsage() {
 
   const tbody = document.getElementById("usage-tbody");
   if (!filtered.length) {
-    tbody.innerHTML = emptyRow(6, "Tidak ada log ditemukan", <i class="fa-solid fa-chart-line"></i>);
+    tbody.innerHTML = emptyRow(6, "Tidak ada log ditemukan", '<i class="fa-solid fa-chart-line"></i>');
     return;
   }
   tbody.innerHTML = filtered
@@ -911,7 +911,7 @@ function clearUsage() {
 }
 
 /* ── Utilities ── */
-function emptyRow(cols, msg, icon = <i class="fa-solid fa-mailbox"></i>) {
+function emptyRow(cols, msg, icon = '<i class="fa-solid fa-mailbox"></i>') {
   return `<tr><td colspan="${cols}"><div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-title">${msg}</div></div></td></tr>`;
 }
 
