@@ -562,13 +562,13 @@ async function saveLicense() {
         method: "PUT",
         body: JSON.stringify({ code, owner, expired, active }),
       });
-      toast("Lisensi diupdate ✓", "success");
+      toast("Lisensi diupdate", "success");
     } else {
       await api("/api/admin/licenses", {
         method: "POST",
         body: JSON.stringify({ code, owner, expired, active }),
       });
-      toast("Lisensi ditambahkan ✓", "success");
+      toast("Lisensi ditambahkan", "success");
     }
     closeModal("modal-license");
     loadLicenses();
@@ -815,7 +815,7 @@ async function saveSale() {
         notes: notes || null,
       }),
     });
-    toast("Penjualan dicatat ✓", "success");
+    toast("Penjualan dicatat", "success");
     closeModal("modal-sale");
     loadSales();
   } catch (e) {
