@@ -12,6 +12,16 @@ class License(Base):
     expired = Column(Date)
     active = Column(Boolean)
 
+    # ── Device binding (1 token 1 device) ────────────────────────────────────
+    # device_id  : fingerprint yang dikirim client saat pertama kali pakai token
+    # device_name: UA string pendek, untuk info di admin panel
+    # bound_at   : kapan device pertama kali di-bind
+    # last_seen  : kapan terakhir kali token ini digunakan
+    device_id   = Column(String(200), nullable=True)
+    device_name = Column(String(200), nullable=True)
+    bound_at    = Column(DateTime, nullable=True)
+    last_seen   = Column(DateTime, nullable=True)
+
 
 class CacheQuizizz(Base):
     __tablename__ = "CacheQuizizz"
@@ -38,9 +48,9 @@ class SaleLog(Base):
     id = Column(Integer, primary_key=True, index=True)
     license_code = Column(String(100), index=True)
     owner = Column(String(100))
-    amount = Column(Integer, default=0) 
-    phone = Column(String(20))        
-    payment_method = Column(String(50))          
+    amount = Column(Integer, default=0)
+    phone = Column(String(20))
+    payment_method = Column(String(50))
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
 
@@ -51,7 +61,7 @@ class UsageLog(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     license_code = Column(String(100), index=True)
-    endpoint = Column(String(50))            
+    endpoint = Column(String(50))
     pin = Column(String(200))
     status_code = Column(Integer, default=200)
     created_at = Column(DateTime, server_default=func.now())

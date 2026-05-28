@@ -43,6 +43,24 @@ def license_status(lic: License) -> str:
     return "AKTIF"
 
 
+def _serialize_license(l: License) -> dict:
+    """Serialisasi License ke dict, termasuk info device binding."""
+    return {
+        "id": l.id,
+        "code": l.code,
+        "owner": l.owner,
+        "expired": str(l.expired),
+        "active": l.active,
+        "status": license_status(l),
+        # Device binding fields
+        "device_id": l.device_id,
+        "device_name": l.device_name,
+        "bound_at": str(l.bound_at) if l.bound_at else None,
+        "last_seen": str(l.last_seen) if l.last_seen else None,
+        "is_bound": bool(l.device_id),
+    }
+
+
 # ─── Auth ────────────────────────────────────────────────────────────────────
 
 class LoginRequest(BaseModel):
@@ -85,6 +103,13 @@ def dashboard_stats(
         .scalar() or 0
     )
 
+    # Device binding stats
+    bound_lic = (
+        db.query(func.count(License.id))
+        .filter(License.device_id != None)
+        .scalar() or 0
+    )
+
     total_rev = db.query(func.sum(SaleLog.amount)).scalar() or 0
     month_rev = (
         db.query(func.sum(SaleLog.amount))
@@ -108,6 +133,7 @@ def dashboard_stats(
         "active_licenses": active_lic,
         "expired_licenses": expired_lic,
         "inactive_licenses": inactive_lic,
+        "bound_licenses": bound_lic,
         "total_revenue": total_rev,
         "month_revenue": month_rev,
         "total_sales": total_sales,
@@ -123,7 +149,6 @@ def revenue_chart(
     db: Session = Depends(get_db),
     _: str = Depends(verify_api_key),
 ):
-    """Daily revenue for the last 30 days."""
     since = datetime.utcnow() - timedelta(days=30)
     rows = (
         db.query(
@@ -144,7 +169,6 @@ def usage_chart(
     db: Session = Depends(get_db),
     _: str = Depends(verify_api_key),
 ):
-    """Daily usage per endpoint for the last 14 days."""
     since = datetime.utcnow() - timedelta(days=14)
     rows = (
         db.query(
@@ -165,7 +189,6 @@ def top_users(
     db: Session = Depends(get_db),
     _: str = Depends(verify_api_key),
 ):
-    """Top 10 license codes by usage this month."""
     first_day = datetime.combine(date.today().replace(day=1), datetime.min.time())
     rows = (
         db.query(
@@ -189,17 +212,7 @@ def list_licenses(
     _: str = Depends(verify_api_key),
 ):
     licenses = db.query(License).order_by(desc(License.id)).all()
-    return [
-        {
-            "id": l.id,
-            "code": l.code,
-            "owner": l.owner,
-            "expired": str(l.expired),
-            "active": l.active,
-            "status": license_status(l),
-        }
-        for l in licenses
-    ]
+    return [_serialize_license(l) for l in licenses]
 
 
 class LicenseCreate(BaseModel):
@@ -259,6 +272,59 @@ def delete_license(
     db.delete(lic)
     db.commit()
     return {"msg": "License dihapus"}
+
+
+# ─── Device binding management ───────────────────────────────────────────────
+
+@router.post("/licenses/{code}/reset-device")
+def reset_device_binding(
+    code: str,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    """
+    Reset device binding untuk token tertentu.
+    Setelah di-reset, token bisa digunakan di perangkat baru.
+    """
+    lic = db.query(License).filter(License.code == code).first()
+    if not lic:
+        raise HTTPException(status_code=404, detail="License tidak ditemukan")
+
+    if not lic.device_id:
+        raise HTTPException(status_code=400, detail="Token ini belum ter-bind ke device manapun")
+
+    old_device = lic.device_name or lic.device_id
+    lic.device_id   = None
+    lic.device_name = None
+    lic.bound_at    = None
+    # last_seen tetap disimpan sebagai riwayat
+    db.commit()
+
+    return {
+        "msg": f"Device binding berhasil di-reset. Token '{code}' kini bisa digunakan di perangkat baru.",
+        "previous_device": old_device,
+    }
+
+
+@router.get("/licenses/{code}/device")
+def get_device_info(
+    code: str,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    """Ambil info device yang ter-bind ke token tertentu."""
+    lic = db.query(License).filter(License.code == code).first()
+    if not lic:
+        raise HTTPException(status_code=404, detail="License tidak ditemukan")
+
+    return {
+        "code": lic.code,
+        "is_bound": bool(lic.device_id),
+        "device_id": lic.device_id,
+        "device_name": lic.device_name,
+        "bound_at": str(lic.bound_at) if lic.bound_at else None,
+        "last_seen": str(lic.last_seen) if lic.last_seen else None,
+    }
 
 
 # ─── Cache ───────────────────────────────────────────────────────────────────

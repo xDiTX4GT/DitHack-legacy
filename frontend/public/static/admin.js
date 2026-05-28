@@ -53,18 +53,16 @@ function openModal(id) {
   document.getElementById(id).style.display = "flex";
 }
 
-function confirm(title, msg, cb) {
+function confirm(title, msg, cb, isDestructive = true) {
   document.getElementById("confirm-title").textContent = title;
   document.getElementById("confirm-msg").textContent = msg;
-
-  // ganti tulisan tombol
-  document.getElementById("confirm-ok-btn").textContent = "Ya";
-
-  document.getElementById("confirm-ok-btn").onclick = () => {
+  const okBtn = document.getElementById("confirm-ok-btn");
+  okBtn.textContent = "Ya";
+  okBtn.className = isDestructive ? "btn btn-danger" : "btn btn-primary";
+  okBtn.onclick = () => {
     closeModal("modal-confirm");
     cb();
   };
-
   openModal("modal-confirm");
 }
 
@@ -107,7 +105,7 @@ async function doLogin() {
     err.textContent = "Username atau password salah.";
   } finally {
     btn.disabled = false;
-    btn.innerHTML = "Masuk";
+    btn.innerHTML = "Login";
   }
 }
 
@@ -123,16 +121,14 @@ function startApp(user) {
 
 /* ── Logout ── */
 document.getElementById("logout-btn").onclick = () => {
-  // tutup sidebar mobile
   if (window.innerWidth <= 720) {
     sidebar.classList.remove("open");
     overlay.classList.remove("show");
   }
 
-  confirm("Logout", "Yakin ingin keluar?", () => {
+  confirm("Logout", "Yakin ingin keluar dari admin panel?", () => {
     sessionStorage.clear();
     API_KEY = null;
-
     document.getElementById("app").style.display = "none";
     document.getElementById("login-screen").style.display = "flex";
     document.getElementById("login-pass").value = "";
@@ -142,10 +138,7 @@ document.getElementById("logout-btn").onclick = () => {
 /* ── Navigation ── */
 document.querySelectorAll(".nav-item[data-page]").forEach((el) => {
   el.addEventListener("click", () => {
-    const page = el.dataset.page;
-
-    navTo(page);
-
+    navTo(el.dataset.page);
     if (window.innerWidth <= 720) {
       sidebar.classList.remove("open");
       overlay.classList.remove("show");
@@ -161,7 +154,6 @@ menuToggle.onclick = () => {
   sidebar.classList.toggle("open");
   overlay.classList.toggle("show");
 };
-
 overlay.onclick = () => {
   sidebar.classList.remove("open");
   overlay.classList.remove("show");
@@ -223,8 +215,7 @@ async function loadDashboard() {
 }
 
 function fmt(n) {
-  const num = Number(n) || 0;
-  return num.toLocaleString("id-ID");
+  return (Number(n) || 0).toLocaleString("id-ID");
 }
 
 function renderStatCards(s) {
@@ -265,10 +256,10 @@ function renderStatCards(s) {
       color: "cyan",
     },
     {
-      icon: '<i class="fa-solid fa-database"></i>',
-      label: "Cache Tersimpan",
-      value: s.cache_quizizz + s.cache_kahoot,
-      meta: `Q:${s.cache_quizizz} K:${s.cache_kahoot}`,
+      icon: '<i class="fa-solid fa-mobile-screen"></i>',
+      label: "Device Ter-bind",
+      value: s.bound_licenses ?? "—",
+      meta: `dari ${s.total_licenses} token`,
       color: "rose",
     },
   ];
@@ -280,32 +271,22 @@ function renderStatCards(s) {
       <div class="stat-label">${c.label}</div>
       <div class="stat-value">${c.value}</div>
       <div class="stat-meta">${c.meta}</div>
-    </div>
-  `,
+    </div>`,
     )
     .join("");
-}
-
-function chartDefaults() {
-  return {
-    color: "#8B98B8",
-    borderColor: "#1a2540",
-  };
 }
 
 function renderRevenueChart(data) {
   const ctx = document.getElementById("chart-revenue").getContext("2d");
   if (chartRevenue) chartRevenue.destroy();
-  const labels = data.map((d) => d.date.slice(5)); // MM-DD
-  const values = data.map((d) => d.total);
   chartRevenue = new Chart(ctx, {
     type: "line",
     data: {
-      labels,
+      labels: data.map((d) => d.date.slice(5)),
       datasets: [
         {
           label: "Revenue",
-          data: values,
+          data: data.map((d) => d.total),
           borderColor: "#5B8DEF",
           backgroundColor: "rgba(91,141,239,.08)",
           borderWidth: 2,
@@ -377,7 +358,6 @@ function renderLicenseChart(s) {
 function renderUsageChart(data) {
   const ctx = document.getElementById("chart-usage").getContext("2d");
   if (chartUsage) chartUsage.destroy();
-
   const days = [...new Set(data.map((d) => d.date.slice(5)))].sort();
   const qz = days.map((d) => {
     const r = data.find(
@@ -391,7 +371,6 @@ function renderUsageChart(data) {
     );
     return r ? r.count : 0;
   });
-
   chartUsage = new Chart(ctx, {
     type: "bar",
     data: {
@@ -441,7 +420,7 @@ async function loadRecentActivity() {
     const container = document.getElementById("recent-activity");
     if (!logs.length) {
       container.innerHTML =
-        '<div class="empty-state"><div class="empty-icon"><i class="fa-chisel fa-regular fa-clipboard"></i></div><div class="empty-desc">Belum ada aktivitas</div></div>';
+        '<div class="empty-state"><div class="empty-icon"><i class="fa-regular fa-clipboard"></i></div><div class="empty-desc">Belum ada aktivitas</div></div>';
       return;
     }
     container.innerHTML = logs
@@ -454,8 +433,7 @@ async function loadRecentActivity() {
           <div class="activity-time">${formatDate(l.created_at)}</div>
         </div>
         <span class="badge ${l.status_code === 200 ? "badge-green" : "badge-red"}">${l.status_code}</span>
-      </div>
-    `,
+      </div>`,
       )
       .join("");
   } catch {}
@@ -479,6 +457,23 @@ function statusBadge(s) {
   return '<span class="badge badge-gray">Nonaktif</span>';
 }
 
+function deviceBadge(l) {
+  if (!l.is_bound) {
+    return '<span class="badge badge-gray" title="Belum digunakan di device manapun"><i class="fa-solid fa-circle-question" style="margin-right:3px"></i>Bebas</span>';
+  }
+  const name = (l.device_name || "Unknown").substring(0, 28);
+  const lastSeen = l.last_seen ? formatDate(l.last_seen) : "—";
+  return `<span class="badge badge-blue device-badge-wrap" title="Device: ${escHtml(l.device_name || "")}\nBound: ${l.bound_at || "—"}\nLast seen: ${lastSeen}" style="cursor:default;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:4px"><i class="fa-solid fa-mobile-screen"></i>${escHtml(name)}</span>`;
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function renderLicenses() {
   const q = document.getElementById("lic-search").value.toLowerCase();
   const filtered = licenseData.filter((l) => {
@@ -491,7 +486,7 @@ function renderLicenses() {
   const tbody = document.getElementById("lic-tbody");
   if (!filtered.length) {
     tbody.innerHTML =
-      '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-key"></i></div><div class="empty-title">Tidak ada lisensi</div></div></td></tr>';
+      '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-key"></i></div><div class="empty-title">Tidak ada lisensi</div></div></td></tr>';
     return;
   }
 
@@ -500,18 +495,31 @@ function renderLicenses() {
       (l, i) => `
     <tr>
       <td class="mono text-muted">${i + 1}</td>
-      <td><span class="mono">${l.code}</span></td>
-      <td>${l.owner}</td>
+      <td><span class="mono">${escHtml(l.code)}</span></td>
+      <td>${escHtml(l.owner)}</td>
       <td><span class="mono text-sm">${l.expired}</span></td>
       <td>${statusBadge(l.status)}</td>
+      <td>${deviceBadge(l)}</td>
       <td>
         <div class="flex gap-2">
-          <button class="btn btn-ghost btn-sm btn-icon" onclick="editLicense('${l.code}')" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteLicense('${l.code}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn btn-ghost btn-sm btn-icon" onclick="editLicense('${escHtml(l.code)}')" title="Edit">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </button>
+          ${
+            l.is_bound
+              ? `<button class="btn btn-sm" style="background:rgba(251,191,36,.12);color:var(--amber);border:1px solid rgba(251,191,36,.25);padding:6px 10px;font-size:12px;" onclick="resetDevice('${escHtml(l.code)}')" title="Reset Device Binding">
+                <i class="fa-solid fa-rotate-left"></i>
+               </button>`
+              : `<button class="btn btn-ghost btn-sm btn-icon" disabled title="Belum ada device ter-bind" style="opacity:.3;cursor:default">
+                <i class="fa-solid fa-rotate-left"></i>
+               </button>`
+          }
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteLicense('${escHtml(l.code)}')" title="Hapus">
+            <i class="fa-solid fa-trash"></i>
+          </button>
         </div>
       </td>
-    </tr>
-  `,
+    </tr>`,
     )
     .join("");
 }
@@ -519,6 +527,7 @@ function renderLicenses() {
 function filterLicenses() {
   renderLicenses();
 }
+
 function setLicenseFilter(f, el) {
   licenseFilter = f;
   document
@@ -599,6 +608,42 @@ function deleteLicense(code) {
   );
 }
 
+/* ── Reset Device Binding ── */
+function resetDevice(code) {
+  const lic = licenseData.find((l) => l.code === code);
+  const deviceInfo = lic?.device_name
+    ? `\n\nDevice saat ini:\n${lic.device_name.substring(0, 80)}`
+    : "";
+
+  confirm(
+    "Reset Device Binding",
+    `Reset binding untuk token "${code}"? Token akan bisa digunakan di perangkat baru.${deviceInfo}`,
+    async () => {
+      try {
+        const result = await api(`/api/admin/licenses/${code}/reset-device`, {
+          method: "POST",
+        });
+        toast(`Device berhasil di-reset untuk "${code}"`, "success");
+        loadLicenses();
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    },
+    false, // bukan destructive — pakai warna primary
+  );
+}
+
+/* ── Device Detail Modal ── */
+function showDeviceDetail(code) {
+  const lic = licenseData.find((l) => l.code === code);
+  if (!lic || !lic.is_bound) return;
+  // Tampilkan toast informatif saja (bisa dikembangkan jadi modal tersendiri)
+  toast(
+    `Device: ${(lic.device_name || "").substring(0, 60)} | Last seen: ${formatDate(lic.last_seen)}`,
+    "info",
+  );
+}
+
 /* ══════════════════════
    CACHE
 ══════════════════════ */
@@ -620,16 +665,15 @@ async function loadCacheQz() {
   try {
     cacheQData = await api("/api/admin/cache/quizizz");
     renderCacheQz();
-  } catch (e) {
+  } catch {
     toast("Gagal load cache Quizizz", "error");
   }
 }
-
 async function loadCacheKh() {
   try {
     cacheKData = await api("/api/admin/cache/kahoot");
     renderCacheKh();
-  } catch (e) {
+  } catch {
     toast("Gagal load cache Kahoot", "error");
   }
 }
@@ -650,8 +694,7 @@ function renderCacheQz() {
       <td><span class="mono">${i.pin}</span></td>
       <td><span class="mono text-sm text-muted">${formatDate(i.updated_at)}</span></td>
       <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCacheItem('quizizz','${i.pin}')" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
-    </tr>
-  `,
+    </tr>`,
     )
     .join("");
 }
@@ -672,8 +715,7 @@ function renderCacheKh() {
       <td class="overflow-hidden"><span class="mono">${i.pin}</span></td>
       <td><span class="mono text-sm text-muted">${formatDate(i.updated_at)}</span></td>
       <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCacheItem('kahoot','${i.pin}')" title="Hapus"><i class="fa-solid fa-trash"></i></button></td>
-    </tr>
-  `,
+    </tr>`,
     )
     .join("");
 }
@@ -701,7 +743,7 @@ function deleteCacheItem(type, pin) {
 function clearCache(type) {
   confirm(
     "Hapus Semua Cache",
-    `Hapus SEMUA cache ${type}? Ini akan membuat semua request mengambil data baru.`,
+    `Hapus SEMUA cache ${type}? Semua request akan ambil data baru dari server.`,
     async () => {
       try {
         await api(`/api/admin/cache/${type}`, { method: "DELETE" });
@@ -762,13 +804,11 @@ function renderSalesStats() {
       <div class="stat-label">Metode Terbanyak</div>
       <div class="stat-value" style="font-size:18px">${topMethod ? topMethod[0] : "—"}</div>
       <div class="stat-meta">${topMethod ? topMethod[1] + " transaksi" : "Belum ada"}</div>
-    </div>
-  `;
+    </div>`;
 }
 
 function renderSales() {
   const tbody = document.getElementById("sales-tbody");
-
   if (!salesData.length) {
     tbody.innerHTML = emptyRow(
       9,
@@ -777,36 +817,38 @@ function renderSales() {
     );
     return;
   }
-
   tbody.innerHTML = salesData
     .map(
       (s, i) => `
     <tr>
       <td class="mono text-muted">${i + 1}</td>
-      <td><span class="mono">${s.license_code}</span></td>
-      <td>${s.owner}</td>
+      <td><span class="mono">${escHtml(s.license_code)}</span></td>
+      <td>${escHtml(s.owner)}</td>
       <td><span class="mono text-sm">${s.phone || "—"}</span></td>
       <td><strong style="color:var(--emerald)">Rp ${s.amount.toLocaleString("id-ID")}</strong></td>
-      <td><span class="badge badge-blue">${s.payment_method}</span></td>
-      <td class="text-muted text-sm">${s.notes || "—"}</td>
+      <td><span class="badge badge-blue">${escHtml(s.payment_method)}</span></td>
+      <td class="text-muted text-sm">${s.notes ? escHtml(s.notes) : "—"}</td>
       <td><span class="mono text-sm text-muted">${formatDate(s.created_at)}</span></td>
       <td>
         <button class="btn btn-danger btn-sm btn-icon" onclick="deleteSale(${s.id})" title="Hapus">
           <i class="fa-solid fa-trash"></i>
         </button>
       </td>
-    </tr>
-  `,
+    </tr>`,
     )
     .join("");
 }
 
 function openSaleModal() {
-  document.getElementById("sale-code").value = "";
-  document.getElementById("sale-owner").value = "";
-  document.getElementById("sale-phone").value = "";
-  document.getElementById("sale-amount").value = "";
-  document.getElementById("sale-notes").value = "";
+  [
+    "sale-code",
+    "sale-owner",
+    "sale-phone",
+    "sale-amount",
+    "sale-notes",
+  ].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
   openModal("modal-sale");
 }
 
@@ -835,7 +877,6 @@ async function saveSale() {
         notes: notes || null,
       }),
     });
-
     toast("Penjualan dicatat", "success");
     closeModal("modal-sale");
     loadSales();
@@ -892,17 +933,12 @@ function renderUsage() {
       (l, i) => `
     <tr>
       <td class="mono text-muted">${i + 1}</td>
-      <td><span class="mono">${l.license_code}</span></td>
-      <td>${
-        l.endpoint === "quizizz"
-          ? '<span class="badge badge-blue">Quizizz</span>'
-          : '<span class="badge badge-cyan">Kahoot</span>'
-      }</td>
-      <td class="overflow-hidden"><span class="mono text-sm">${l.pin}</span></td>
+      <td><span class="mono">${escHtml(l.license_code)}</span></td>
+      <td>${l.endpoint === "quizizz" ? '<span class="badge badge-blue">Quizizz</span>' : '<span class="badge badge-cyan">Kahoot</span>'}</td>
+      <td class="overflow-hidden"><span class="mono text-sm">${escHtml(l.pin)}</span></td>
       <td><span class="badge ${l.status_code === 200 ? "badge-green" : "badge-red"}">${l.status_code}</span></td>
       <td><span class="mono text-sm text-muted">${formatDate(l.created_at)}</span></td>
-    </tr>
-  `,
+    </tr>`,
     )
     .join("");
 }
@@ -910,6 +946,7 @@ function renderUsage() {
 function filterUsage() {
   renderUsage();
 }
+
 function setUsageFilter(f, el) {
   usageFilter = f;
   document
@@ -942,13 +979,9 @@ function emptyRow(cols, msg, icon = '<i class="fa-solid fa-mailbox"></i>') {
 
 function formatDate(str) {
   if (!str) return "—";
-
   try {
     const d = new Date(str.replace(" ", "T"));
-
-    // tambah timezone WITA (+8)
-    d.setHours(d.getHours() + 8);
-
+    d.setHours(d.getHours() + 8); // WITA offset
     return (
       d.toLocaleDateString("id-ID", {
         day: "2-digit",
@@ -957,10 +990,7 @@ function formatDate(str) {
       }) +
       " " +
       d
-        .toLocaleTimeString("id-ID", {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
+        .toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
         .replace(":", ".")
     );
   } catch {
