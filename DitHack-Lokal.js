@@ -8,7 +8,7 @@
   // LICENSE SYSTEM
   // =====================================================
 
-  const API_BASE_URL = "https://api-dithack.up.railway.app";
+  const API_BASE_URL = "http://192.168.1.8:8000";
   const DEVICE_ID_KEY = "dithack_device_id";
 
   function getDeviceId() {
