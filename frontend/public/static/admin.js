@@ -173,7 +173,7 @@ function navTo(page) {
 
   const titles = {
     dashboard: "Dashboard",
-    licenses: "Manajemen Lisensi",
+    licenses: "Manajemen Token",
     devices: "Device",
     cache: "Cache Database",
     sales: "Log Penjualan",
@@ -605,8 +605,8 @@ function openLicenseModal(code = null) {
   editingLicCode = code;
   const lic = code ? licenseData.find((l) => l.code === code) : null;
   document.getElementById("lic-modal-title").textContent = code
-    ? "Edit Lisensi"
-    : "Tambah Lisensi";
+    ? "Edit Token"
+    : "Tambah Token";
   document.getElementById("lic-code").value = lic?.code || "";
   document.getElementById("lic-code").disabled = !!code;
   document.getElementById("lic-owner").value = lic?.owner || "";
