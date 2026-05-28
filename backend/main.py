@@ -111,11 +111,21 @@ def admin_panel():
 # ─── Public license check ────────────────────────────────────────────────────
 
 @app.get("/check/{token}", response_model=schemas.LicenseResponse)
-def check_token(token: str, db: Session = Depends(get_db)):
+def check_token(
+    token: str,
+    request: Request,
+    x_device_id: str = Header(None),
+    db: Session = Depends(get_db),
+):
     lic = crud.get_license(db, token)
     if not lic:
         raise HTTPException(status_code=404, detail="Token tidak valid")
     status = get_license_status(lic)
+    if status == "AKTIF":
+        ua = request.headers.get("user-agent", "")
+        device_id, device_name = _extract_device_info(f"Bearer {token}", x_device_id, ua)
+        _validate_and_bind_device(lic, device_id, device_name, db)
+
     return {
         "code": lic.code,
         "owner": lic.owner,

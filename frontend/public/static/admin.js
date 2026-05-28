@@ -174,6 +174,7 @@ function navTo(page) {
   const titles = {
     dashboard: "Dashboard",
     licenses: "Manajemen Lisensi",
+    devices: "Device",
     cache: "Cache Database",
     sales: "Log Penjualan",
     usage: "Log Penggunaan",
@@ -181,6 +182,7 @@ function navTo(page) {
   document.getElementById("page-title").textContent = titles[page] || page;
 
   if (page === "licenses") loadLicenses();
+  if (page === "devices") loadDevices();
   if (page === "cache") {
     loadCacheQz();
     loadCacheKh();
@@ -461,9 +463,9 @@ function deviceBadge(l) {
   if (!l.is_bound) {
     return '<span class="badge badge-gray" title="Belum digunakan di device manapun"><i class="fa-solid fa-circle-question" style="margin-right:3px"></i>Bebas</span>';
   }
-  const name = (l.device_name || "Unknown").substring(0, 28);
+  const id = (l.device_id || "Unknown").substring(0, 28);
   const lastSeen = l.last_seen ? formatDate(l.last_seen) : "—";
-  return `<span class="badge badge-blue device-badge-wrap" title="Device: ${escHtml(l.device_name || "")}\nBound: ${l.bound_at || "—"}\nLast seen: ${lastSeen}" style="cursor:default;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:4px"><i class="fa-solid fa-mobile-screen"></i>${escHtml(name)}</span>`;
+  return `<span class="badge badge-blue device-badge-wrap" title="Device ID: ${escHtml(l.device_id || "")}\nBound: ${l.bound_at || "—"}\nLast seen: ${lastSeen}" style="cursor:default;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:4px"><i class="fa-solid fa-mobile-screen"></i>${escHtml(id)}</span>`;
 }
 
 function escHtml(str) {
@@ -528,6 +530,68 @@ function filterLicenses() {
   renderLicenses();
 }
 
+async function loadDevices() {
+  try {
+    licenseData = await api("/api/admin/licenses");
+    renderDevices();
+  } catch (e) {
+    toast("Gagal memuat device: " + e.message, "error");
+  }
+}
+
+function renderDevices() {
+  const search = document.getElementById("device-search");
+  const q = search ? search.value.toLowerCase() : "";
+  const devices = licenseData
+    .filter((l) => l.is_bound)
+    .filter((l) => {
+      const haystack = [
+        l.code,
+        l.device_id,
+        l.device_name,
+        l.bound_at,
+        l.last_seen,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+  const tbody = document.getElementById("device-tbody");
+  if (!devices.length) {
+    tbody.innerHTML = emptyRow(
+      7,
+      q ? "Tidak ada device ditemukan" : "Belum ada device ter-bind",
+      '<i class="fa-solid fa-mobile-screen"></i>',
+    );
+    return;
+  }
+
+  tbody.innerHTML = devices
+    .map(
+      (l, i) => `
+    <tr>
+      <td class="mono text-muted">${i + 1}</td>
+      <td><span class="mono">${escHtml(l.code)}</span></td>
+      <td class="overflow-hidden"><span class="mono text-sm">${escHtml(l.device_id || "—")}</span></td>
+      <td class="overflow-hidden text-sm">${escHtml(l.device_name || "—")}</td>
+      <td><span class="mono text-sm text-muted">${formatDate(l.bound_at)}</span></td>
+      <td><span class="mono text-sm text-muted">${formatDate(l.last_seen)}</span></td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="logoutDevice('${escHtml(l.code)}')" title="Logout Device">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+        </button>
+      </td>
+    </tr>`,
+    )
+    .join("");
+}
+
+function filterDevices() {
+  renderDevices();
+}
+
 function setLicenseFilter(f, el) {
   licenseFilter = f;
   document
@@ -584,7 +648,10 @@ async function saveLicense() {
       toast("Lisensi ditambahkan", "success");
     }
     closeModal("modal-license");
-    loadLicenses();
+    await loadLicenses();
+    if (document.getElementById("page-devices")?.classList.contains("active")) {
+      renderDevices();
+    }
   } catch (e) {
     toast(e.message, "error");
   } finally {
@@ -600,7 +667,10 @@ function deleteLicense(code) {
       try {
         await api(`/api/admin/licenses/${code}`, { method: "DELETE" });
         toast("Lisensi dihapus", "success");
-        loadLicenses();
+        await loadLicenses();
+        if (document.getElementById("page-devices")?.classList.contains("active")) {
+          renderDevices();
+        }
       } catch (e) {
         toast(e.message, "error");
       }
@@ -620,16 +690,43 @@ function resetDevice(code) {
     `Reset binding untuk token "${code}"? Token akan bisa digunakan di perangkat baru.${deviceInfo}`,
     async () => {
       try {
-        const result = await api(`/api/admin/licenses/${code}/reset-device`, {
+        await api(`/api/admin/licenses/${code}/reset-device`, {
           method: "POST",
         });
         toast(`Device berhasil di-reset untuk "${code}"`, "success");
-        loadLicenses();
+        await loadLicenses();
+        if (document.getElementById("page-devices")?.classList.contains("active")) {
+          renderDevices();
+        }
       } catch (e) {
         toast(e.message, "error");
       }
     },
     false, // bukan destructive — pakai warna primary
+  );
+}
+
+function logoutDevice(code) {
+  const lic = licenseData.find((l) => l.code === code);
+  const deviceInfo = lic?.device_id
+    ? `\n\nDevice ID:\n${lic.device_id.substring(0, 120)}`
+    : "";
+
+  confirm(
+    "Logout Device",
+    `Logout device dari token "${code}"? Device akan dilepas dari token ini.${deviceInfo}`,
+    async () => {
+      try {
+        await api(`/api/admin/licenses/${code}/reset-device`, {
+          method: "POST",
+        });
+        toast(`Device logout dari token "${code}"`, "success");
+        await loadLicenses();
+        renderDevices();
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    },
   );
 }
 

@@ -8,18 +8,78 @@
   // LICENSE SYSTEM
   // =====================================================
 
+  const API_BASE_URL = "http://localhost:8000";
+  const DEVICE_ID_KEY = "dithack_device_id";
+
+  function getDeviceId() {
+    let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+    if (deviceId) return deviceId;
+
+    if (window.crypto && crypto.randomUUID) {
+      deviceId = crypto.randomUUID();
+    } else {
+      deviceId =
+        "dh-" +
+        Date.now().toString(36) +
+        "-" +
+        Math.random().toString(36).slice(2, 12);
+    }
+
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+    return deviceId;
+  }
+
+  function getAuthHeaders() {
+    return {
+      Authorization: "Bearer " + localStorage.getItem("auth"),
+      "x-device-id": getDeviceId(),
+    };
+  }
+
+  function ensureFontAwesome() {
+    if (document.getElementById("dithack-fontawesome")) return;
+
+    const link = document.createElement("link");
+    link.id = "dithack-fontawesome";
+    link.rel = "stylesheet";
+    link.href =
+      "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css";
+    document.head.appendChild(link);
+  }
+
+  async function readErrorMessage(response) {
+    try {
+      const data = await response.json();
+      return data.detail || data.message || "Server error, hubungi admin!";
+    } catch (error) {
+      return "Server error, hubungi admin!";
+    }
+  }
+
   async function validateLicense(licenseCode) {
     try {
       const response = await fetch(
-        `http://localhost:8000/check/${licenseCode}`,
+        `${API_BASE_URL}/check/${encodeURIComponent(licenseCode)}`,
+        {
+          headers: {
+            "x-device-id": getDeviceId(),
+          },
+        },
       );
 
       if (response.status === 404) {
         return { valid: false, message: "Token tidak valid!" };
       }
 
+      if (response.status === 409) {
+        return {
+          valid: false,
+          message: "Token sudah digunakan di perangkat lain",
+        };
+      }
+
       if (!response.ok) {
-        return { valid: false, message: "Server error, hubungi admin!" };
+        return { valid: false, message: await readErrorMessage(response) };
       }
 
       const data = await response.json();
@@ -55,6 +115,7 @@
   function createLicenseModal() {
     const existingModal = document.getElementById("dithack-license-modal");
     if (existingModal) existingModal.remove();
+    ensureFontAwesome();
 
     const isMobile = window.innerWidth <= 480;
 
@@ -275,6 +336,8 @@
   let currentGameType = "quizizz";
 
   function createFrame() {
+    ensureFontAwesome();
+
     const container = document.createElement("div");
     container.id = "quizizz-hack-frame";
 
@@ -316,12 +379,27 @@
 
     const title = document.createElement("span");
     title.textContent = "DitHack!";
-    title.style.cssText = `font-size: ${isMobile ? "14px" : "16px"}; flex: 1; font-weight: bold;`;
+    title.style.cssText = `font-size: ${isMobile ? "14px" : "16px"}; font-weight: bold;`;
     header.appendChild(title);
+
+    const logoutBtn = document.createElement("button");
+    logoutBtn.type = "button";
+    logoutBtn.title = "Logout";
+    logoutBtn.innerHTML =
+      '<i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>';
+    logoutBtn.style.cssText = `
+      margin-left: 8px; width: ${isMobile ? "30px" : "28px"}; height: ${isMobile ? "30px" : "28px"};
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; border-radius: 6px; background: rgba(255,255,255,0.2);
+      color: white; cursor: pointer; font-size: ${isMobile ? "13px" : "12px"};
+      flex-shrink: 0;
+    `;
+    header.appendChild(logoutBtn);
 
     const controls = document.createElement("div");
     controls.style.display = "flex";
     controls.style.gap = "8px";
+    controls.style.marginLeft = "auto";
 
     const minimizeBtn = document.createElement("span");
     minimizeBtn.textContent = "—";
@@ -413,6 +491,7 @@
       searchBar,
       clearBtn,
       resultsWrap,
+      logoutBtn,
       minimizeBtn,
       hideBtn,
       resizeHandle,
@@ -481,16 +560,103 @@
   // FETCH FUNCTIONS
   // =====================================================
 
+  function showLogoutConfirm(onConfirm) {
+    const existingModal = document.getElementById("dithack-logout-modal");
+    if (existingModal) existingModal.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "dithack-logout-modal";
+    overlay.style.cssText = `
+      position: fixed !important; inset: 0 !important; z-index: 10000000 !important;
+      background: rgba(0,0,0,0.6) !important; display: flex !important;
+      align-items: center !important; justify-content: center !important;
+      font-family: Inter, system-ui, sans-serif !important; padding: 14px !important;
+    `;
+
+    const modal = document.createElement("div");
+    modal.style.cssText = `
+      width: min(320px, 92vw) !important; background: #fff !important; color: #111827 !important;
+      border-radius: 10px !important; border: 1px solid #e5e7eb !important;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25) !important; padding: 18px !important;
+      text-align: center !important;
+    `;
+
+    const title = document.createElement("div");
+    title.textContent = "Logout DitHack?";
+    title.style.cssText =
+      "font-size:16px !important; font-weight:700 !important; margin-bottom:8px !important;";
+
+    const text = document.createElement("div");
+    text.textContent =
+      "Token akan dilepas dari perangkat ini dan perlu login ulang untuk memakai DitHack.";
+    text.style.cssText =
+      "font-size:13px !important; line-height:1.45 !important; color:#4b5563 !important; margin-bottom:16px !important;";
+
+    const actions = document.createElement("div");
+    actions.style.cssText =
+      "display:flex !important; gap:10px !important; justify-content:center !important;";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.textContent = "Batal";
+    cancelBtn.style.cssText =
+      "flex:1 !important; padding:10px !important; border:1px solid #d1d5db !important; border-radius:7px !important; background:#fff !important; color:#111827 !important; cursor:pointer !important; font-weight:600 !important;";
+
+    const confirmBtn = document.createElement("button");
+    confirmBtn.textContent = "Logout";
+    confirmBtn.style.cssText =
+      "flex:1 !important; padding:10px !important; border:none !important; border-radius:7px !important; background:#ef4444 !important; color:#fff !important; cursor:pointer !important; font-weight:700 !important;";
+
+    cancelBtn.onclick = () => overlay.remove();
+    overlay.onclick = (e) => {
+      if (e.target === overlay) overlay.remove();
+    };
+    confirmBtn.onclick = async () => {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Logout...";
+      await onConfirm();
+      overlay.remove();
+    };
+
+    actions.appendChild(cancelBtn);
+    actions.appendChild(confirmBtn);
+    modal.appendChild(title);
+    modal.appendChild(text);
+    modal.appendChild(actions);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+  }
+
+  async function logoutClient() {
+    const token = localStorage.getItem("auth");
+    if (token) {
+      try {
+        await fetch(`${API_BASE_URL}/logout`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+        });
+      } catch (error) {
+        console.error("[License] Logout error:", error);
+      }
+    }
+
+    localStorage.removeItem("auth");
+    document.getElementById("quizizz-hack-frame")?.remove();
+    document.getElementById("quizizz-hack-toggle")?.remove();
+    createLicenseModal();
+  }
+
   async function fetchAnswers(pin) {
     try {
       const response = await fetch(
-        `http://localhost:8000/quizizz?pin=${encodeURIComponent(pin)}`,
+        `${API_BASE_URL}/quizizz?pin=${encodeURIComponent(pin)}`,
         {
-          headers: {
-            Authorization: "Bearer " + localStorage.getItem("auth"),
-          },
+          headers: getAuthHeaders(),
         },
       );
+
+      if (response.status === 409) {
+        return { error: "Token sudah digunakan di perangkat lain" };
+      }
 
       if (!response.ok) return null;
 
@@ -507,13 +673,15 @@
   async function fetchKahootAnswers(link) {
     try {
       const response = await fetch(
-        `http://localhost:8000/kahoot?link=${encodeURIComponent(link)}`,
+        `${API_BASE_URL}/kahoot?link=${encodeURIComponent(link)}`,
         {
-          headers: {
-            Authorization: "Bearer " + localStorage.getItem("auth"),
-          },
+          headers: getAuthHeaders(),
         },
       );
+
+      if (response.status === 409) {
+        return { error: "Token sudah digunakan di perangkat lain" };
+      }
 
       if (!response.ok) return null;
 
@@ -964,6 +1132,10 @@
 
       if (currentGameType === "quizizz") {
         cachedData = await fetchAnswers(inputValue);
+        if (cachedData?.error) {
+          resultsEl.innerHTML = `<div style="text-align:center; color:#ef4444; padding:20px;">${cachedData.error}</div>`;
+          return;
+        }
         const normalized = normalizeAnswers(cachedData);
         if (normalized && normalized.length > 0) {
           renderNormalizedCards(normalized, "", "#4b4bfF");
@@ -973,6 +1145,10 @@
         }
       } else {
         cachedData = await fetchKahootAnswers(inputValue);
+        if (cachedData?.error) {
+          resultsEl.innerHTML = `<div style="text-align:center; color:#ef4444; padding:20px;">${cachedData.error}</div>`;
+          return;
+        }
         const normalized = normalizeAnswers(cachedData);
         if (normalized && normalized.length > 0) {
           renderNormalizedCards(normalized, "", "#ff6b35");
@@ -998,6 +1174,7 @@
       searchBar,
       clearBtn,
       resultsWrap,
+      logoutBtn,
       minimizeBtn,
       hideBtn,
       resizeHandle,
@@ -1038,6 +1215,10 @@
       resultsEl.innerHTML =
         '<div style="text-align:center; color:#666; padding:20px;">Memuat data...</div>';
       cachedData = await fetchAnswers(pin);
+      if (cachedData?.error) {
+        resultsEl.innerHTML = `<div style="text-align:center; color:#ef4444; padding:20px;">${cachedData.error}</div>`;
+        return;
+      }
 
       const normalized = normalizeAnswers(cachedData);
       if (normalized && normalized.length > 0) {
@@ -1081,6 +1262,10 @@
       }
     });
 
+    logoutBtn.onclick = function () {
+      showLogoutConfirm(logoutClient);
+    };
+
     // Minimize
     minimizeBtn.onclick = function () {
       isMinimized = !isMinimized;
@@ -1109,7 +1294,12 @@
     let offsetX, offsetY;
 
     header.addEventListener("mousedown", function (e) {
-      if (e.target === minimizeBtn || e.target === hideBtn) return;
+      if (
+        e.target === minimizeBtn ||
+        e.target === hideBtn ||
+        e.target === logoutBtn ||
+        logoutBtn.contains(e.target)
+      ) return;
       isDragging = true;
       offsetX = e.clientX - container.offsetLeft;
       offsetY = e.clientY - container.offsetTop;
@@ -1130,7 +1320,12 @@
 
     // Drag (touch)
     header.addEventListener("touchstart", function (e) {
-      if (e.target === minimizeBtn || e.target === hideBtn) return;
+      if (
+        e.target === minimizeBtn ||
+        e.target === hideBtn ||
+        e.target === logoutBtn ||
+        logoutBtn.contains(e.target)
+      ) return;
       const touch = e.touches[0];
       isDragging = true;
       offsetX = touch.clientX - container.offsetLeft;
