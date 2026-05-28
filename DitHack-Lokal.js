@@ -33,7 +33,7 @@
   async function validateLicense(licenseCode) {
     try {
       // Step 1: cek validitas token
-      const checkRes = await fetch(`https://api-dithack.up.railway.app/check/${licenseCode}`);
+      const checkRes = await fetch(`http://192.168.1.4:8000/check/${licenseCode}`);
 
       if (checkRes.status === 404) {
         return { valid: false, message: "Token tidak valid!" };
@@ -58,7 +58,7 @@
       //   - izinkan jika device_id sama            → OK
       //   - tolak dengan 409 jika device_id beda  → ERROR
       const bindRes = await fetch(
-        "https://api-dithack.up.railway.app/quizizz?pin=__bind__",
+        "http://192.168.1.4:8000/quizizz?pin=__bind__",
         {
           headers: {
             Authorization: "Bearer " + licenseCode,
@@ -104,7 +104,7 @@
 
     if (token) {
       try {
-        await fetch("https://api-dithack.up.railway.app/logout", {
+        await fetch("http://192.168.1.4:8000/logout", {
           method: "POST",
           headers: {
             Authorization: "Bearer " + token,
@@ -692,7 +692,7 @@ logoutBtn.onmouseleave = () => {
   async function fetchAnswers(pin) {
     try {
       const res = await fetch(
-        `https://api-dithack.up.railway.app/quizizz?pin=${encodeURIComponent(pin)}`,
+        `http://192.168.1.4:8000/quizizz?pin=${encodeURIComponent(pin)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
@@ -711,7 +711,7 @@ logoutBtn.onmouseleave = () => {
   async function fetchKahootAnswers(link) {
     try {
       const res = await fetch(
-        `https://api-dithack.up.railway.app/kahoot?link=${encodeURIComponent(link)}`,
+        `http://192.168.1.4:8000/kahoot?link=${encodeURIComponent(link)}`,
         {
           headers: {
             Authorization: "Bearer " + localStorage.getItem("auth"),
