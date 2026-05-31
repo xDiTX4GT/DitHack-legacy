@@ -2,6 +2,7 @@ import os
 from datetime import datetime, date, timedelta
 from typing import Optional
 
+import requests
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
@@ -73,6 +74,31 @@ def admin_login(data: LoginRequest):
     if data.username == ADMIN_USER and data.password == ADMIN_PASS:
         return {"api_key": API_KEY}
     raise HTTPException(status_code=401, detail="Username atau password salah")
+
+
+@router.get("/cheatnetwork/me")
+def cheatnetwork_me(_: str = Depends(verify_api_key)):
+    token = os.getenv("CHEATNETWORK_TOKEN")
+    if not token:
+        raise HTTPException(status_code=500, detail="CHEATNETWORK_TOKEN belum diset")
+
+    try:
+        res = requests.get(
+            "https://api.cheatnetwork.eu/auth/me",
+            headers={"Cookie": f"token={token}"},
+            timeout=15,
+        )
+        data = res.json()
+    except ValueError:
+        raise HTTPException(status_code=502, detail="Response CheatNetwork bukan JSON")
+    except requests.RequestException as e:
+        raise HTTPException(status_code=502, detail=f"Gagal ambil data CheatNetwork: {str(e)}")
+
+    if res.status_code >= 400:
+        detail = data.get("detail") or data.get("message") or "Gagal ambil data CheatNetwork"
+        raise HTTPException(status_code=res.status_code, detail=detail)
+
+    return data
 
 
 # ─── Dashboard Stats ────────────────────────────────────────────────────────

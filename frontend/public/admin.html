@@ -85,6 +85,10 @@
             <span class="nav-icon"><i class="fa-solid fa-database"></i></span>
             Cache DB
           </div>
+          <div class="nav-item" data-page="cheatnetwork">
+            <span class="nav-icon"><i class="fa-solid fa-gauge-high"></i></span>
+            CN Usage
+          </div>
 
           <div class="nav-section">Transaksi</div>
           <div class="nav-item" data-page="sales">
@@ -241,6 +245,13 @@
                 >
                   Nonaktif
                 </button>
+                <button
+                  class="tab-btn"
+                  data-filter="UNBOUND"
+                  onclick="setLicenseFilter('UNBOUND', this)"
+                >
+                  Unbound
+                </button>
               </div>
             </div>
 
@@ -337,22 +348,16 @@
                 <h2>Cache Database</h2>
                 <p>Isi cache Quizizz dan Kahoot</p>
               </div>
-            </div>
-
-            <div class="tabs">
               <button
-                class="tab-btn active"
-                onclick="switchCacheTab('quizizz', this)"
+                class="btn btn-danger btn-sm"
+                onclick="clearCache(activeCacheTab)"
               >
-                Quizizz
-              </button>
-              <button class="tab-btn" onclick="switchCacheTab('kahoot', this)">
-                Kahoot
+                <i class="fa-solid fa-trash"></i> Hapus Semua
               </button>
             </div>
 
             <div id="cache-quizizz-panel">
-              <div class="page-header" style="margin-bottom: 12px">
+              <div class="cache-toolbar">
                 <div class="search-input-wrap">
                   <span class="search-icon"
                     ><i class="fa-solid fa-magnifying-glass"></i
@@ -365,12 +370,20 @@
                     oninput="filterCache('qz')"
                   />
                 </div>
-                <button
-                  class="btn btn-danger btn-sm"
-                  onclick="clearCache('quizizz')"
-                >
-                  <i class="fa-solid fa-trash"></i> Hapus Semua
-                </button>
+                <div class="tabs cache-tabs">
+                  <button
+                    class="tab-btn active"
+                    onclick="switchCacheTab('quizizz', this)"
+                  >
+                    Quizizz
+                  </button>
+                  <button
+                    class="tab-btn"
+                    onclick="switchCacheTab('kahoot', this)"
+                  >
+                    Kahoot
+                  </button>
+                </div>
               </div>
               <div class="card" style="padding: 0">
                 <div class="table-wrap">
@@ -390,7 +403,7 @@
             </div>
 
             <div id="cache-kahoot-panel" style="display: none">
-              <div class="page-header" style="margin-bottom: 12px">
+              <div class="cache-toolbar">
                 <div class="search-input-wrap">
                   <span class="search-icon"
                     ><i class="fa-solid fa-magnifying-glass"></i
@@ -403,12 +416,20 @@
                     oninput="filterCache('kh')"
                   />
                 </div>
-                <button
-                  class="btn btn-danger btn-sm"
-                  onclick="clearCache('kahoot')"
-                >
-                  <i class="fa-solid fa-trash"></i> Hapus Semua
-                </button>
+                <div class="tabs cache-tabs">
+                  <button
+                    class="tab-btn"
+                    onclick="switchCacheTab('quizizz', this)"
+                  >
+                    Quizizz
+                  </button>
+                  <button
+                    class="tab-btn active"
+                    onclick="switchCacheTab('kahoot', this)"
+                  >
+                    Kahoot
+                  </button>
+                </div>
               </div>
               <div class="card" style="padding: 0">
                 <div class="table-wrap">
@@ -549,6 +570,25 @@
                     </tr>
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── PAGE: CheatNetwork Usage ── -->
+          <div class="page" id="page-cheatnetwork">
+            <div class="page-header">
+              <div class="page-header-left">
+                <h2>Usage CheatNetwork</h2>
+                <p>Sisa usage dan limit dari API CheatNetwork</p>
+              </div>
+            </div>
+
+            <div id="cheatnetwork-content">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <i class="fa-solid fa-hourglass"></i>
+                </div>
+                <div class="empty-desc">Memuat...</div>
               </div>
             </div>
           </div>

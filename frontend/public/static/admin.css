@@ -864,6 +864,22 @@ tbody tr:hover td {
   color: var(--text-3);
 }
 
+.cache-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cache-toolbar .search-input-wrap {
+  flex: 1 1 320px;
+}
+
+.tabs.cache-tabs {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
 /* ══════════════════════════════════════════════════
    MODALS
 ══════════════════════════════════════════════════ */
@@ -1132,6 +1148,83 @@ tbody tr:hover td {
   max-width: 200px;
 }
 
+.account-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.account-card-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.account-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.account-identity {
+  min-width: 0;
+}
+
+.account-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.account-id {
+  color: var(--text-2);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage-meter {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  overflow: hidden;
+}
+
+.usage-meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--cyan));
+  transition: width 0.25s ease;
+}
+
+.usage-meter-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
 /* Responsive */
 @media (max-width: 1100px) {
   .stats-grid {
@@ -1288,6 +1381,27 @@ tbody tr:hover td {
 
   .page-header .btn {
     width: 100%;
+  }
+
+  .cache-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .cache-toolbar .search-input-wrap {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .tabs.cache-tabs {
+    flex: 1;
+  }
+
+  .tabs.cache-tabs .tab-btn {
+    flex: 1;
+  }
+
+  .cache-toolbar .btn {
+    flex: 1;
   }
 
   .stat-card {

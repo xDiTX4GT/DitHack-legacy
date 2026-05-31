@@ -7,6 +7,7 @@ let cacheQData = [];
 let cacheKData = [];
 let salesData = [];
 let usageData = [];
+let cheatnetworkData = null;
 let usageFilter = "all";
 let chartRevenue = null,
   chartLicense = null,
@@ -180,6 +181,7 @@ function navTo(page) {
     cache: "Cache Database",
     sales: "Log Penjualan",
     usage: "Log Penggunaan",
+    cheatnetwork: "Usage CheatNetwork",
   };
   document.getElementById("page-title").textContent = titles[page] || page;
 
@@ -191,6 +193,7 @@ function navTo(page) {
   }
   if (page === "sales") loadSales();
   if (page === "usage") loadUsage();
+  if (page === "cheatnetwork") loadCheatnetworkUsage();
 }
 
 function loadUsagePage() {
@@ -213,6 +216,7 @@ async function refreshCurrentPage() {
     }
     if (currentPage === "sales") await loadSales();
     if (currentPage === "usage") await loadUsage();
+    if (currentPage === "cheatnetwork") await loadCheatnetworkUsage();
   } finally {
     btn.disabled = false;
     btn.classList.remove("refreshing");
@@ -466,6 +470,101 @@ async function loadRecentActivity() {
 }
 
 /* ══════════════════════
+   CHEATNETWORK USAGE
+══════════════════════ */
+async function loadCheatnetworkUsage() {
+  const container = document.getElementById("cheatnetwork-content");
+  if (container) {
+    container.innerHTML =
+      '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-hourglass"></i></div><div class="empty-desc">Memuat...</div></div>';
+  }
+
+  try {
+    cheatnetworkData = await api("/api/admin/cheatnetwork/me");
+    renderCheatnetworkUsage();
+  } catch (e) {
+    if (container) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-circle-xmark"></i></div><div class="empty-title">Gagal memuat data</div><div class="empty-desc">${escHtml(e.message)}</div></div>`;
+    }
+    toast("Gagal memuat usage CheatNetwork: " + e.message, "error");
+  }
+}
+
+function renderCheatnetworkUsage() {
+  const usage = cheatnetworkData?.usage || {};
+  const accountName = cheatnetworkData?._displayName || "xDitt4GT++";
+  const userId = cheatnetworkData?.userId || "—";
+  const maxUses = Number(usage.maxUses) || 0;
+  const uses = Number(usage.uses) || 0;
+  const usesLeft = Number(usage.usesLeft) || 0;
+  const percent = maxUses > 0 ? Math.min(100, Math.round((uses / maxUses) * 100)) : 0;
+  const timestamp = usage.timestamp ? formatUnixMs(usage.timestamp) : "—";
+
+  document.getElementById("cheatnetwork-content").innerHTML = `
+    <div class="account-card mb-4">
+      <div class="account-card-main">
+        <div class="account-avatar">${escHtml(accountName.charAt(0).toUpperCase())}</div>
+        <div class="account-identity">
+          <div class="account-name">${escHtml(accountName)}</div>
+          <div class="account-id mono">${escHtml(userId)}</div>
+        </div>
+      </div>
+      <span class="badge ${usesLeft > 0 ? "badge-green" : "badge-red"}">${fmt(usesLeft)} left</span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card cyan">
+        <div class="stat-icon"><i class="fa-solid fa-gauge-high"></i></div>
+        <div class="stat-label">Uses</div>
+        <div class="stat-value">${fmt(uses)}</div>
+        <div class="stat-meta">terpakai dari limit</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
+        <div class="stat-label">Max Uses</div>
+        <div class="stat-value">${fmt(maxUses)}</div>
+        <div class="stat-meta">limit maksimum</div>
+      </div>
+      <div class="stat-card ${usesLeft > 0 ? "green" : "rose"}">
+        <div class="stat-icon"><i class="fa-solid fa-battery-three-quarters"></i></div>
+        <div class="stat-label">Uses Left</div>
+        <div class="stat-value">${fmt(usesLeft)}</div>
+        <div class="stat-meta">sisa penggunaan</div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Progress Usage</div>
+          <div class="card-subtitle">Update terakhir: ${timestamp}</div>
+        </div>
+        <span class="badge ${usesLeft > 0 ? "badge-green" : "badge-red"}">${percent}%</span>
+      </div>
+      <div class="usage-meter" aria-label="Usage ${percent}%">
+        <div class="usage-meter-fill" style="width:${percent}%"></div>
+      </div>
+      <div class="usage-meter-meta">
+        <span>${fmt(uses)} digunakan</span>
+        <span>${fmt(usesLeft)} tersisa</span>
+      </div>
+    </div>`;
+}
+
+function formatUnixMs(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return "—";
+  return new Date(numeric).toLocaleString("id-ID", {
+    timeZone: "Asia/Makassar",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/* ══════════════════════
    LICENSES
 ══════════════════════ */
 async function loadLicenses() {
@@ -503,7 +602,9 @@ function escHtml(str) {
 function renderLicenses() {
   const q = document.getElementById("lic-search").value.toLowerCase();
   const filtered = licenseData.filter((l) => {
-    const matchFilter = licenseFilter === "all" || l.status === licenseFilter;
+    const matchFilter =
+      licenseFilter === "all" ||
+      (licenseFilter === "UNBOUND" ? !l.is_bound : l.status === licenseFilter);
     const matchSearch =
       l.code.toLowerCase().includes(q) || l.owner.toLowerCase().includes(q);
     return matchFilter && matchSearch;
@@ -775,7 +876,9 @@ function switchCacheTab(tab, el) {
   document
     .querySelectorAll("#page-cache .tab-btn")
     .forEach((b) => b.classList.remove("active"));
-  el.classList.add("active");
+  document
+    .querySelectorAll(`#page-cache .tab-btn[onclick*="${tab}"]`)
+    .forEach((b) => b.classList.add("active"));
   document.getElementById("cache-quizizz-panel").style.display =
     tab === "quizizz" ? "block" : "none";
   document.getElementById("cache-kahoot-panel").style.display =
