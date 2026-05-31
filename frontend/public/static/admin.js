@@ -12,6 +12,7 @@ let chartRevenue = null,
   chartLicense = null,
   chartUsage = null;
 let confirmCallback = null;
+let currentPage = "dashboard";
 
 /* ── API helper ── */
 async function api(path, opts = {}) {
@@ -160,6 +161,7 @@ overlay.onclick = () => {
 };
 
 function navTo(page) {
+  currentPage = page;
   document
     .querySelectorAll(".nav-item")
     .forEach((n) => n.classList.remove("active"));
@@ -193,6 +195,28 @@ function navTo(page) {
 
 function loadUsagePage() {
   navTo("usage");
+}
+
+document.getElementById("refresh-page-btn").onclick = refreshCurrentPage;
+
+async function refreshCurrentPage() {
+  const btn = document.getElementById("refresh-page-btn");
+  btn.disabled = true;
+  btn.classList.add("refreshing");
+
+  try {
+    if (currentPage === "dashboard") await loadDashboard();
+    if (currentPage === "licenses") await loadLicenses();
+    if (currentPage === "devices") await loadDevices();
+    if (currentPage === "cache") {
+      await Promise.all([loadCacheQz(), loadCacheKh()]);
+    }
+    if (currentPage === "sales") await loadSales();
+    if (currentPage === "usage") await loadUsage();
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove("refreshing");
+  }
 }
 
 /* ══════════════════════
