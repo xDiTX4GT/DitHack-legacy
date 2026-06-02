@@ -529,9 +529,14 @@ function renderCheatnetworkAccountCard(account) {
             <div class="account-id mono">${escHtml(userId)}</div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm btn-icon" onclick="openCheatnetworkModal(${account.id})" title="Edit token cookie">
-          <i class="fa-solid fa-pen-to-square"></i>
-        </button>
+        <div class="cn-account-actions">
+          <button class="btn btn-ghost btn-sm btn-icon" onclick="openCheatnetworkModal(${account.id})" title="Edit token cookie">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteCheatnetworkAccount(${account.id})" title="Hapus akun cookie">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
       </div>
 
       <div class="cn-account-kpis">
@@ -637,6 +642,38 @@ async function saveCheatnetworkAccount() {
   } finally {
     btn.disabled = false;
   }
+}
+
+function deleteCheatnetworkAccount(id) {
+  const account = cheatnetworkData.find((item) => Number(item.id) === Number(id));
+  const name = account?.name || "akun ini";
+  const linked = Number(account?.license_count) || 0;
+  const linkedText = linked
+    ? `\n\n${linked} lisensi yang memakai akun ini akan dilepas dari akun cookie tersebut.`
+    : "";
+
+  confirm(
+    "Hapus Akun CheatNetwork",
+    `Hapus akun cookie "${name}"? Token cookie akan ikut terhapus.${linkedText}`,
+    async () => {
+      try {
+        const result = await api(`/api/admin/cheatnetwork/accounts/${id}`, {
+          method: "DELETE",
+        });
+        const unlinked = Number(result.unlinked_licenses) || 0;
+        toast(
+          unlinked
+            ? `Akun dihapus, ${unlinked} lisensi dilepas`
+            : "Akun CheatNetwork dihapus",
+          "success",
+        );
+        await loadCheatnetworkUsage();
+        cheatnetworkOptions = [];
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    },
+  );
 }
 
 function formatUnixMs(value) {

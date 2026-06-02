@@ -1246,6 +1246,12 @@ tbody tr:hover td {
   margin-bottom: 16px;
 }
 
+.cn-account-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .cn-account-kpis {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -285,6 +285,35 @@ def update_cheatnetwork_account(
     return {"msg": "Akun CheatNetwork diupdate"}
 
 
+@router.delete("/cheatnetwork/accounts/{account_id}")
+def delete_cheatnetwork_account(
+    account_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    account = db.query(CheatNetworkAccount).filter(CheatNetworkAccount.id == account_id).first()
+    if not account:
+        raise HTTPException(status_code=404, detail="Akun CheatNetwork tidak ditemukan")
+
+    linked_count = (
+        db.query(func.count(License.id))
+        .filter(License.cheatnetwork_account_id == account.id)
+        .scalar()
+        or 0
+    )
+    (
+        db.query(License)
+        .filter(License.cheatnetwork_account_id == account.id)
+        .update({License.cheatnetwork_account_id: None}, synchronize_session=False)
+    )
+    db.delete(account)
+    db.commit()
+    return {
+        "msg": "Akun CheatNetwork dihapus",
+        "unlinked_licenses": linked_count,
+    }
+
+
 
 # ─── Dashboard Stats ────────────────────────────────────────────────────────
 
