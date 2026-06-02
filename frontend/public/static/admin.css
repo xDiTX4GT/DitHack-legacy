@@ -1225,6 +1225,68 @@ tbody tr:hover td {
   font-size: 12px;
 }
 
+.cn-account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.cn-account-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+
+.cn-account-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cn-account-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cn-account-kpis div {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  min-width: 0;
+}
+
+.cn-account-kpis span {
+  display: block;
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.cn-account-kpis strong {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.cn-error {
+  margin-top: 12px;
+  color: var(--rose);
+  font-size: 12px;
+  background: rgba(251, 113, 133, 0.08);
+  border: 1px solid rgba(251, 113, 133, 0.16);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+
 /* Responsive */
 @media (max-width: 1100px) {
   .stats-grid {
@@ -1411,5 +1473,17 @@ tbody tr:hover td {
   .stat-value {
     font-size: 18px;
     word-break: break-word;
+  }
+
+  .cn-account-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cn-account-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .usage-meter-meta {
+    flex-wrap: wrap;
   }
 }

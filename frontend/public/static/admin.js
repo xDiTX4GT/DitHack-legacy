@@ -7,7 +7,9 @@ let cacheQData = [];
 let cacheKData = [];
 let salesData = [];
 let usageData = [];
-let cheatnetworkData = null;
+let cheatnetworkData = [];
+let cheatnetworkOptions = [];
+let editingCheatnetworkId = null;
 let usageFilter = "all";
 let chartRevenue = null,
   chartLicense = null,
@@ -480,7 +482,7 @@ async function loadCheatnetworkUsage() {
   }
 
   try {
-    cheatnetworkData = await api("/api/admin/cheatnetwork/me");
+    cheatnetworkData = await api("/api/admin/cheatnetwork/accounts");
     renderCheatnetworkUsage();
   } catch (e) {
     if (container) {
@@ -491,64 +493,150 @@ async function loadCheatnetworkUsage() {
 }
 
 function renderCheatnetworkUsage() {
-  const usage = cheatnetworkData?.usage || {};
-  const accountName = cheatnetworkData?._displayName || "xDitt4GT++";
-  const userId = cheatnetworkData?.userId || "—";
-  const maxUses = Number(usage.maxUses) || 0;
-  const uses = Number(usage.uses) || 0;
-  const usesLeft = Number(usage.usesLeft) || 0;
-  const percent = maxUses > 0 ? Math.min(100, Math.round((uses / maxUses) * 100)) : 0;
-  const timestamp = usage.timestamp ? formatUnixMs(usage.timestamp) : "—";
+  const accounts = Array.isArray(cheatnetworkData) ? cheatnetworkData : [];
+  if (!accounts.length) {
+    document.getElementById("cheatnetwork-content").innerHTML =
+      '<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-cookie-bite"></i></div><div class="empty-title">Belum ada akun CheatNetwork</div></div>';
+    return;
+  }
 
   document.getElementById("cheatnetwork-content").innerHTML = `
-    <div class="account-card mb-4">
-      <div class="account-card-main">
-        <div class="account-avatar">${escHtml(accountName.charAt(0).toUpperCase())}</div>
-        <div class="account-identity">
-          <div class="account-name">${escHtml(accountName)}</div>
-          <div class="account-id mono">${escHtml(userId)}</div>
+    <div class="cn-account-grid">
+      ${accounts.map(renderCheatnetworkAccountCard).join("")}
+    </div>`;
+}
+
+function renderCheatnetworkAccountCard(account) {
+  const usage = account.usage || {};
+  const maxUses = Number(usage.max_uses) || 0;
+  const uses = Number(usage.uses) || 0;
+  const usesLeft = Number(usage.uses_left) || 0;
+  const percent = maxUses > 0 ? Math.min(100, Math.round((uses / maxUses) * 100)) : 0;
+  const userId = account.user_id || "—";
+  const name = account.name || account.display_name || "Akun";
+  const timestamp = usage.timestamp ? formatUnixMs(usage.timestamp) : "—";
+  const statusBadge = account.active
+    ? '<span class="badge badge-green">Aktif</span>'
+    : '<span class="badge badge-gray">Nonaktif</span>';
+
+  return `
+    <div class="cn-account-box">
+      <div class="cn-account-top">
+        <div class="account-card-main">
+          <div class="account-avatar">${escHtml(name.charAt(0).toUpperCase())}</div>
+          <div class="account-identity">
+            <div class="account-name">${escHtml(name)}</div>
+            <div class="account-id mono">${escHtml(userId)}</div>
+          </div>
         </div>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="openCheatnetworkModal(${account.id})" title="Edit token cookie">
+          <i class="fa-solid fa-pen-to-square"></i>
+        </button>
       </div>
-      <span class="badge ${usesLeft > 0 ? "badge-green" : "badge-red"}">${fmt(usesLeft)} left</span>
-    </div>
 
-    <div class="stats-grid">
-      <div class="stat-card cyan">
-        <div class="stat-icon"><i class="fa-solid fa-gauge-high"></i></div>
-        <div class="stat-label">Uses</div>
-        <div class="stat-value">${fmt(uses)}</div>
-        <div class="stat-meta">terpakai dari limit</div>
-      </div>
-      <div class="stat-card blue">
-        <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
-        <div class="stat-label">Max Uses</div>
-        <div class="stat-value">${fmt(maxUses)}</div>
-        <div class="stat-meta">limit maksimum</div>
-      </div>
-      <div class="stat-card ${usesLeft > 0 ? "green" : "rose"}">
-        <div class="stat-icon"><i class="fa-solid fa-battery-three-quarters"></i></div>
-        <div class="stat-label">Uses Left</div>
-        <div class="stat-value">${fmt(usesLeft)}</div>
-        <div class="stat-meta">sisa penggunaan</div>
-      </div>
-    </div>
-
-    <div class="card mb-4">
-      <div class="card-header">
+      <div class="cn-account-kpis">
         <div>
-          <div class="card-title">Progress Usage</div>
-          <div class="card-subtitle">Update terakhir: ${timestamp}</div>
+          <span>Uses</span>
+          <strong>${fmt(uses)}</strong>
         </div>
-        <span class="badge ${usesLeft > 0 ? "badge-green" : "badge-red"}">${percent}%</span>
+        <div>
+          <span>Max Uses</span>
+          <strong>${fmt(maxUses)}</strong>
+        </div>
+        <div>
+          <span>Uses Left</span>
+          <strong>${fmt(usesLeft)}</strong>
+        </div>
       </div>
+
       <div class="usage-meter" aria-label="Usage ${percent}%">
         <div class="usage-meter-fill" style="width:${percent}%"></div>
       </div>
       <div class="usage-meter-meta">
-        <span>${fmt(uses)} digunakan</span>
-        <span>${fmt(usesLeft)} tersisa</span>
+        <span>${statusBadge}</span>
+        <span>${fmt(account.license_count)} lisensi</span>
+        <span>${timestamp}</span>
       </div>
+      ${account.ok ? "" : `<div class="cn-error">${escHtml(account.error || "Gagal memuat usage")}</div>`}
     </div>`;
+}
+
+async function loadCheatnetworkOptions() {
+  cheatnetworkOptions = await api("/api/admin/cheatnetwork/accounts/options");
+  return cheatnetworkOptions;
+}
+
+function renderCheatnetworkSelect(selectedId = null) {
+  const select = document.getElementById("lic-cheatnetwork-account");
+  if (!select) return;
+  if (!cheatnetworkOptions.length) {
+    select.innerHTML = '<option value="">Belum ada akun cookie aktif</option>';
+    return;
+  }
+  select.innerHTML = cheatnetworkOptions
+    .map((a) => {
+      const selected = Number(selectedId) === Number(a.id) ? "selected" : "";
+      return `<option value="${a.id}" ${selected}>${escHtml(a.label)}</option>`;
+    })
+    .join("");
+}
+
+async function openCheatnetworkModal(id = null) {
+  editingCheatnetworkId = id;
+  document.getElementById("cn-modal-title").textContent = id
+    ? "Edit Akun CheatNetwork"
+    : "Tambah Akun CheatNetwork";
+  document.getElementById("cn-name").value = "";
+  document.getElementById("cn-cookie-token").value = "";
+  document.getElementById("cn-active").value = "true";
+
+  if (id) {
+    try {
+      const account = await api(`/api/admin/cheatnetwork/accounts/${id}`);
+      document.getElementById("cn-name").value = account.name || "";
+      document.getElementById("cn-cookie-token").value = account.cookie_token || "";
+      document.getElementById("cn-active").value = String(!!account.active);
+    } catch (e) {
+      toast(e.message, "error");
+      return;
+    }
+  }
+  openModal("modal-cheatnetwork");
+}
+
+async function saveCheatnetworkAccount() {
+  const name = document.getElementById("cn-name").value.trim();
+  const cookie_token = document.getElementById("cn-cookie-token").value.trim();
+  const active = document.getElementById("cn-active").value === "true";
+  if (!name || !cookie_token) {
+    toast("Nama akun dan token cookie wajib diisi", "error");
+    return;
+  }
+
+  const btn = document.getElementById("cn-save-btn");
+  btn.disabled = true;
+  try {
+    if (editingCheatnetworkId) {
+      await api(`/api/admin/cheatnetwork/accounts/${editingCheatnetworkId}`, {
+        method: "PUT",
+        body: JSON.stringify({ name, cookie_token, active }),
+      });
+      toast("Akun CheatNetwork diupdate", "success");
+    } else {
+      await api("/api/admin/cheatnetwork/accounts", {
+        method: "POST",
+        body: JSON.stringify({ name, cookie_token, active }),
+      });
+      toast("Akun CheatNetwork ditambahkan", "success");
+    }
+    closeModal("modal-cheatnetwork");
+    await loadCheatnetworkUsage();
+    cheatnetworkOptions = [];
+  } catch (e) {
+    toast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function formatUnixMs(value) {
@@ -569,7 +657,12 @@ function formatUnixMs(value) {
 ══════════════════════ */
 async function loadLicenses() {
   try {
-    licenseData = await api("/api/admin/licenses");
+    const [licenses, options] = await Promise.all([
+      api("/api/admin/licenses"),
+      loadCheatnetworkOptions().catch(() => []),
+    ]);
+    licenseData = licenses;
+    cheatnetworkOptions = options;
     renderLicenses();
   } catch (e) {
     toast("Gagal memuat lisensi: " + e.message, "error");
@@ -613,7 +706,7 @@ function renderLicenses() {
   const tbody = document.getElementById("lic-tbody");
   if (!filtered.length) {
     tbody.innerHTML =
-      '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-key"></i></div><div class="empty-title">Tidak ada lisensi</div></div></td></tr>';
+      '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-key"></i></div><div class="empty-title">Tidak ada lisensi</div></div></td></tr>';
     return;
   }
 
@@ -624,6 +717,7 @@ function renderLicenses() {
       <td class="mono text-muted">${i + 1}</td>
       <td><span class="mono">${escHtml(l.code)}</span></td>
       <td>${escHtml(l.owner)}</td>
+      <td><span class="badge badge-cyan">${escHtml(l.cheatnetwork_account_name || "—")}</span></td>
       <td><span class="mono text-sm">${l.expired}</span></td>
       <td>${statusBadge(l.status)}</td>
       <td>${deviceBadge(l)}</td>
@@ -726,8 +820,15 @@ function setLicenseFilter(f, el) {
   renderLicenses();
 }
 
-function openLicenseModal(code = null) {
+async function openLicenseModal(code = null) {
   editingLicCode = code;
+  if (!cheatnetworkOptions.length) {
+    try {
+      await loadCheatnetworkOptions();
+    } catch {
+      cheatnetworkOptions = [];
+    }
+  }
   const lic = code ? licenseData.find((l) => l.code === code) : null;
   document.getElementById("lic-modal-title").textContent = code
     ? "Edit Token"
@@ -739,6 +840,7 @@ function openLicenseModal(code = null) {
   document.getElementById("lic-active").value = lic
     ? String(lic.active)
     : "true";
+  renderCheatnetworkSelect(lic?.cheatnetwork_account_id || cheatnetworkOptions[0]?.id || null);
   openModal("modal-license");
 }
 
@@ -751,8 +853,13 @@ async function saveLicense() {
   const owner = document.getElementById("lic-owner").value.trim();
   const expired = document.getElementById("lic-expired").value;
   const active = document.getElementById("lic-active").value === "true";
+  const cheatnetworkAccountId = Number(document.getElementById("lic-cheatnetwork-account").value) || null;
   if (!code || !owner || !expired) {
     toast("Lengkapi semua field", "error");
+    return;
+  }
+  if (!cheatnetworkAccountId) {
+    toast("Pilih akun cookie CheatNetwork", "error");
     return;
   }
 
@@ -762,13 +869,25 @@ async function saveLicense() {
     if (editingLicCode) {
       await api(`/api/admin/licenses/${editingLicCode}`, {
         method: "PUT",
-        body: JSON.stringify({ code, owner, expired, active }),
+        body: JSON.stringify({
+          code,
+          owner,
+          expired,
+          active,
+          cheatnetwork_account_id: cheatnetworkAccountId,
+        }),
       });
       toast("Lisensi diupdate", "success");
     } else {
       await api("/api/admin/licenses", {
         method: "POST",
-        body: JSON.stringify({ code, owner, expired, active }),
+        body: JSON.stringify({
+          code,
+          owner,
+          expired,
+          active,
+          cheatnetwork_account_id: cheatnetworkAccountId,
+        }),
       });
       toast("Lisensi ditambahkan", "success");
     }

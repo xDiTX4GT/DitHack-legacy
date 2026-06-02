@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, date, timedelta
+from typing import Optional
 import requests
 import json
 from dotenv import load_dotenv
@@ -9,13 +10,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from backend.database import SessionLocal, engine
 from backend import models, schemas, crud
-from backend.models import License, CacheQuizizz, CacheKahoot, UsageLog
+from backend.models import License, CacheQuizizz, CacheKahoot, UsageLog, CheatNetworkAccount
 from backend.admin_router import router as admin_router
 
 load_dotenv()
@@ -32,6 +34,48 @@ if not ADMIN_USER or not ADMIN_PASS:
 api_key_header = APIKeyHeader(name="x-api-key")
 
 models.Base.metadata.create_all(bind=engine)
+
+DEFAULT_CHEATNETWORK_ACCOUNTS = [
+    {
+        "name": "Akun 1",
+        "cookie_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbmMiOiJVMkZzZEdWa1gxKzd2V29DbmZjVjlQMngwNy9NZUNLczUwdFpmSTdQNjl6L0hZTkovdmU4WjM5dXlvUjUzZVNWeExLNkJ3UVUxQWtubGhDMFhzaVlzSGR0bk44VUJFZS92SWFuVDgxR1A2ND0iLCJpYXQiOjE3ODAzMTUwNjEsImV4cCI6MTc4NTQ5OTA2MX0.TTL5eH-GoKivqwBO7HvEhkgbNqY5osHbUek4tDa2iTA",
+    },
+    {
+        "name": "Akun 2",
+        "cookie_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbmMiOiJVMkZzZEdWa1gxL2lLbWhVekpvNUdPMmtFT0Noc1RFK25mRUI4ekF2b1JybXczS0dLMjF3ME0zbUM1NDd0UnVZNXloVVFnNHdrYU85a0tFU1BvSjJXa2NqbmFBOWdjcU1UZVpkajdXVnY3RT0iLCJpYXQiOjE3NzkwODQzMDIsImV4cCI6MTc4NDI2ODMwMn0.eSnmTpRCiCWI1T9zCrPtelLJonF2c4FV7OJoSIIiS1s",
+    },
+]
+
+
+def _ensure_runtime_schema():
+    inspector = inspect(engine)
+    columns = {c["name"] for c in inspector.get_columns("licenses")}
+    if "cheatnetwork_account_id" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE licenses ADD COLUMN cheatnetwork_account_id INTEGER"))
+
+
+def _seed_cheatnetwork_accounts():
+    db = SessionLocal()
+    try:
+        existing = db.query(CheatNetworkAccount).first()
+        if existing:
+            return
+        for item in DEFAULT_CHEATNETWORK_ACCOUNTS:
+            db.add(
+                CheatNetworkAccount(
+                    name=item["name"],
+                    cookie_token=item["cookie_token"],
+                    active=True,
+                )
+            )
+        db.commit()
+    finally:
+        db.close()
+
+
+_ensure_runtime_schema()
+_seed_cheatnetwork_accounts()
 
 
 def verify_api_key(x_api_key: str = Depends(api_key_header)):
@@ -222,6 +266,23 @@ class LicenseCreate(BaseModel):
     owner: str
     expired: str
     active: bool
+    cheatnetwork_account_id: Optional[int] = None
+
+
+def _resolve_cheatnetwork_account_id(db: Session, account_id: Optional[int]) -> Optional[int]:
+    if account_id is None:
+        account = (
+            db.query(CheatNetworkAccount)
+            .filter(CheatNetworkAccount.active == True)
+            .order_by(CheatNetworkAccount.id)
+            .first()
+        )
+        return account.id if account else None
+
+    account = db.query(CheatNetworkAccount).filter(CheatNetworkAccount.id == account_id).first()
+    if not account:
+        raise HTTPException(status_code=400, detail="Akun CheatNetwork tidak ditemukan")
+    return account.id
 
 
 @app.post("/api/admin/create")
@@ -238,6 +299,7 @@ def create_license(
         owner=data.owner,
         expired=datetime.strptime(data.expired, "%Y-%m-%d").date(),
         active=data.active,
+        cheatnetwork_account_id=_resolve_cheatnetwork_account_id(db, data.cheatnetwork_account_id),
     )
     db.add(lic)
     db.commit()
@@ -272,15 +334,38 @@ def update_license(
     lic.owner = data.owner
     lic.expired = datetime.strptime(data.expired, "%Y-%m-%d").date()
     lic.active = data.active
+    lic.cheatnetwork_account_id = _resolve_cheatnetwork_account_id(db, data.cheatnetwork_account_id)
     db.commit()
     return {"msg": "License diupdate"}
 
 
 # ─── Proxy endpoints with device binding + usage logging ─────────────────────
 
-cookie_token = os.getenv("CHEATNETWORK_TOKEN")
 test_token = os.getenv("TEST_TOKEN")
 CACHE_DURATION = 999999999
+
+
+def _get_cheatnetwork_account_for_license(db: Session, lic: License) -> CheatNetworkAccount:
+    account = None
+    if lic.cheatnetwork_account_id:
+        account = (
+            db.query(CheatNetworkAccount)
+            .filter(
+                CheatNetworkAccount.id == lic.cheatnetwork_account_id,
+                CheatNetworkAccount.active == True,
+            )
+            .first()
+        )
+    if not account:
+        account = (
+            db.query(CheatNetworkAccount)
+            .filter(CheatNetworkAccount.active == True)
+            .order_by(CheatNetworkAccount.id)
+            .first()
+        )
+    if not account:
+        raise HTTPException(status_code=500, detail="Belum ada akun cookie CheatNetwork aktif")
+    return account
 
 
 def _log_usage(db: Session, license_code: str, endpoint: str, pin: str, status_code: int = 200):
@@ -358,7 +443,8 @@ def proxy_quizizz(
             return json.loads(cached.response_data)
 
     try:
-        headers = {"Cookie": f"token={cookie_token}"}
+        cn_account = _get_cheatnetwork_account_for_license(db, lic)
+        headers = {"Cookie": f"token={cn_account.cookie_token}"}
         res = requests.get(
             f"https://api.cheatnetwork.eu/quizizz/{pin}/answers",
             headers=headers,
@@ -422,7 +508,8 @@ def proxy_kahoot(
             return json.loads(cached.response_data)
 
     try:
-        headers = {"Cookie": f"token={cookie_token}"}
+        cn_account = _get_cheatnetwork_account_for_license(db, lic)
+        headers = {"Cookie": f"token={cn_account.cookie_token}"}
         res = requests.get(
             f"https://api.cheatnetwork.eu/kahoot/{link}/answers",
             headers=headers,

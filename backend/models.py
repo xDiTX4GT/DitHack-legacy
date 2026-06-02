@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Boolean, Date, Text, DateTime
+from sqlalchemy import Column, Integer, String, Boolean, Date, Text, DateTime, ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from backend.database import Base
 
@@ -21,6 +22,23 @@ class License(Base):
     device_name = Column(String(200), nullable=True)
     bound_at    = Column(DateTime, nullable=True)
     last_seen   = Column(DateTime, nullable=True)
+
+    cheatnetwork_account_id = Column(Integer, ForeignKey("cheatnetwork_accounts.id"), nullable=True)
+    cheatnetwork_account = relationship("CheatNetworkAccount", back_populates="licenses")
+
+
+class CheatNetworkAccount(Base):
+    __tablename__ = "cheatnetwork_accounts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    cookie_token = Column(Text, nullable=False)
+    user_id = Column(String(100), nullable=True)
+    active = Column(Boolean, default=True)
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    licenses = relationship("License", back_populates="cheatnetwork_account")
 
 
 class CacheQuizizz(Base):

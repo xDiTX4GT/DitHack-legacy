@@ -263,6 +263,7 @@
                       <th>#</th>
                       <th>Token</th>
                       <th>Owner</th>
+                      <th>Akun CN</th>
                       <th>Expired</th>
                       <th>Status</th>
                       <th>Device</th>
@@ -271,7 +272,7 @@
                   </thead>
                   <tbody id="lic-tbody">
                     <tr>
-                      <td colspan="7">
+                      <td colspan="8">
                         <div class="empty-state">
                           <div class="empty-icon">
                             <i class="fa-solid fa-hourglass"></i>
@@ -579,8 +580,11 @@
             <div class="page-header">
               <div class="page-header-left">
                 <h2>Usage CheatNetwork</h2>
-                <p>Sisa usage dan limit dari API CheatNetwork</p>
+                <p>Akun cookie, sisa usage, dan limit dari API CheatNetwork</p>
               </div>
+              <button class="btn btn-primary" onclick="openCheatnetworkModal()">
+                <i class="fa-solid fa-plus"></i> Tambah Akun
+              </button>
             </div>
 
             <div id="cheatnetwork-content">
@@ -634,6 +638,10 @@
             />
           </div>
           <div class="form-group">
+            <label class="form-label">Akun Cookie CheatNetwork</label>
+            <select class="form-select" id="lic-cheatnetwork-account"></select>
+          </div>
+          <div class="form-group">
             <label class="form-label">Tanggal Expired</label>
             <input class="form-input" id="lic-expired" type="date" />
           </div>
@@ -653,6 +661,57 @@
             class="btn btn-primary"
             id="lic-save-btn"
             onclick="saveLicense()"
+          >
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CheatNetwork Account Modal -->
+    <div
+      id="modal-cheatnetwork"
+      style="display: none"
+      class="modal-overlay"
+      onclick="if (event.target === this) closeModal('modal-cheatnetwork');"
+    >
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title" id="cn-modal-title">Tambah Akun CheatNetwork</div>
+          <button class="modal-close" onclick="closeModal('modal-cheatnetwork')">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Nama Akun</label>
+            <input class="form-input" id="cn-name" placeholder="ex: DiTX" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Token Cookie</label>
+            <textarea
+              class="form-textarea mono"
+              id="cn-cookie-token"
+              placeholder="token=..."
+              style="min-height: 140px"
+            ></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="form-select" id="cn-active">
+              <option value="true">Aktif</option>
+              <option value="false">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeModal('modal-cheatnetwork')">
+            Batal
+          </button>
+          <button
+            class="btn btn-primary"
+            id="cn-save-btn"
+            onclick="saveCheatnetworkAccount()"
           >
             Simpan
           </button>

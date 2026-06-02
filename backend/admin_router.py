@@ -10,7 +10,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
 
 from backend.database import SessionLocal
-from backend.models import License, CacheQuizizz, CacheKahoot, SaleLog, UsageLog
+from backend.models import (
+    License,
+    CacheQuizizz,
+    CacheKahoot,
+    SaleLog,
+    UsageLog,
+    CheatNetworkAccount,
+)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -59,6 +66,8 @@ def _serialize_license(l: License) -> dict:
         "bound_at": str(l.bound_at) if l.bound_at else None,
         "last_seen": str(l.last_seen) if l.last_seen else None,
         "is_bound": bool(l.device_id),
+        "cheatnetwork_account_id": l.cheatnetwork_account_id,
+        "cheatnetwork_account_name": l.cheatnetwork_account.name if l.cheatnetwork_account else None,
     }
 
 
@@ -76,16 +85,11 @@ def admin_login(data: LoginRequest):
     raise HTTPException(status_code=401, detail="Username atau password salah")
 
 
-@router.get("/cheatnetwork/me")
-def cheatnetwork_me(_: str = Depends(verify_api_key)):
-    token = os.getenv("CHEATNETWORK_TOKEN")
-    if not token:
-        raise HTTPException(status_code=500, detail="CHEATNETWORK_TOKEN belum diset")
-
+def _fetch_cheatnetwork_me(account: CheatNetworkAccount) -> dict:
     try:
         res = requests.get(
             "https://api.cheatnetwork.eu/auth/me",
-            headers={"Cookie": f"token={token}"},
+            headers={"Cookie": f"token={account.cookie_token}"},
             timeout=15,
         )
         data = res.json()
@@ -99,6 +103,187 @@ def cheatnetwork_me(_: str = Depends(verify_api_key)):
         raise HTTPException(status_code=res.status_code, detail=detail)
 
     return data
+
+
+def _account_usage_snapshot(account: CheatNetworkAccount) -> dict:
+    try:
+        data = _fetch_cheatnetwork_me(account)
+        usage = data.get("usage") or {}
+        user_id = data.get("userId")
+        display_name = data.get("_displayName") or data.get("username") or account.name
+        max_uses = _number_or_zero(usage.get("maxUses"))
+        uses = _number_or_zero(usage.get("uses"))
+        uses_left = _number_or_zero(usage.get("usesLeft"))
+
+        return {
+            "ok": True,
+            "display_name": display_name,
+            "user_id": user_id or account.user_id,
+            "uses": uses,
+            "max_uses": max_uses,
+            "uses_left": uses_left,
+            "timestamp": usage.get("timestamp"),
+        }
+    except HTTPException as e:
+        return {
+            "ok": False,
+            "display_name": account.name,
+            "user_id": account.user_id,
+            "uses": 0,
+            "max_uses": 0,
+            "uses_left": 0,
+            "timestamp": None,
+            "error": e.detail,
+        }
+
+
+def _number_or_zero(value) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _serialize_cheatnetwork_account(
+    account: CheatNetworkAccount,
+    db: Session,
+    include_token: bool = False,
+    include_usage: bool = True,
+) -> dict:
+    license_count = (
+        db.query(func.count(License.id))
+        .filter(License.cheatnetwork_account_id == account.id)
+        .scalar()
+        or 0
+    )
+    snapshot = _account_usage_snapshot(account) if include_usage else {}
+    user_id = snapshot.get("user_id") or account.user_id
+    if user_id and user_id != account.user_id:
+        account.user_id = str(user_id)
+        db.commit()
+
+    result = {
+        "id": account.id,
+        "name": account.name,
+        "user_id": user_id,
+        "active": account.active,
+        "license_count": license_count,
+        "usage": {
+            "uses": snapshot.get("uses", 0),
+            "max_uses": snapshot.get("max_uses", 0),
+            "uses_left": snapshot.get("uses_left", 0),
+            "timestamp": snapshot.get("timestamp"),
+        },
+        "display_name": snapshot.get("display_name") or account.name,
+        "ok": snapshot.get("ok", True),
+        "error": snapshot.get("error"),
+    }
+    if include_token:
+        result["cookie_token"] = account.cookie_token
+    return result
+
+
+class CheatNetworkAccountCreate(BaseModel):
+    name: str
+    cookie_token: str
+    active: bool = True
+
+
+@router.get("/cheatnetwork/me")
+def cheatnetwork_me(
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    account = (
+        db.query(CheatNetworkAccount)
+        .filter(CheatNetworkAccount.active == True)
+        .order_by(CheatNetworkAccount.id)
+        .first()
+    )
+    if not account:
+        raise HTTPException(status_code=404, detail="Belum ada akun CheatNetwork")
+    return _fetch_cheatnetwork_me(account)
+
+
+@router.get("/cheatnetwork/accounts")
+def list_cheatnetwork_accounts(
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    accounts = db.query(CheatNetworkAccount).order_by(CheatNetworkAccount.id).all()
+    return [_serialize_cheatnetwork_account(a, db) for a in accounts]
+
+
+@router.get("/cheatnetwork/accounts/options")
+def list_cheatnetwork_account_options(
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    accounts = (
+        db.query(CheatNetworkAccount)
+        .filter(CheatNetworkAccount.active == True)
+        .order_by(CheatNetworkAccount.id)
+        .all()
+    )
+    options = []
+    for account in accounts:
+        item = _serialize_cheatnetwork_account(account, db)
+        usage = item["usage"]
+        label = f"{item['name']} ({usage['uses']}/{usage['max_uses']})"
+        options.append({**item, "label": label})
+    return options
+
+
+@router.get("/cheatnetwork/accounts/{account_id}")
+def get_cheatnetwork_account(
+    account_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    account = db.query(CheatNetworkAccount).filter(CheatNetworkAccount.id == account_id).first()
+    if not account:
+        raise HTTPException(status_code=404, detail="Akun CheatNetwork tidak ditemukan")
+    return _serialize_cheatnetwork_account(account, db, include_token=True)
+
+
+@router.post("/cheatnetwork/accounts")
+def create_cheatnetwork_account(
+    data: CheatNetworkAccountCreate,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    account = CheatNetworkAccount(
+        name=data.name.strip(),
+        cookie_token=data.cookie_token.strip().removeprefix("token=").strip(),
+        active=data.active,
+    )
+    if not account.name or not account.cookie_token:
+        raise HTTPException(status_code=400, detail="Nama akun dan token cookie wajib diisi")
+    db.add(account)
+    db.commit()
+    db.refresh(account)
+    return {"msg": "Akun CheatNetwork ditambahkan", "id": account.id}
+
+
+@router.put("/cheatnetwork/accounts/{account_id}")
+def update_cheatnetwork_account(
+    account_id: int,
+    data: CheatNetworkAccountCreate,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key),
+):
+    account = db.query(CheatNetworkAccount).filter(CheatNetworkAccount.id == account_id).first()
+    if not account:
+        raise HTTPException(status_code=404, detail="Akun CheatNetwork tidak ditemukan")
+    account.name = data.name.strip()
+    account.cookie_token = data.cookie_token.strip().removeprefix("token=").strip()
+    account.active = data.active
+    account.updated_at = datetime.utcnow()
+    if not account.name or not account.cookie_token:
+        raise HTTPException(status_code=400, detail="Nama akun dan token cookie wajib diisi")
+    db.commit()
+    return {"msg": "Akun CheatNetwork diupdate"}
+
 
 
 # ─── Dashboard Stats ────────────────────────────────────────────────────────
@@ -246,6 +431,23 @@ class LicenseCreate(BaseModel):
     owner: str
     expired: str   # "YYYY-MM-DD"
     active: bool
+    cheatnetwork_account_id: Optional[int] = None
+
+
+def _resolve_cheatnetwork_account_id(db: Session, account_id: Optional[int]) -> Optional[int]:
+    if account_id is None:
+        account = (
+            db.query(CheatNetworkAccount)
+            .filter(CheatNetworkAccount.active == True)
+            .order_by(CheatNetworkAccount.id)
+            .first()
+        )
+        return account.id if account else None
+
+    account = db.query(CheatNetworkAccount).filter(CheatNetworkAccount.id == account_id).first()
+    if not account:
+        raise HTTPException(status_code=400, detail="Akun CheatNetwork tidak ditemukan")
+    return account.id
 
 
 @router.post("/licenses")
@@ -262,6 +464,7 @@ def create_license(
         owner=data.owner,
         expired=datetime.strptime(data.expired, "%Y-%m-%d").date(),
         active=data.active,
+        cheatnetwork_account_id=_resolve_cheatnetwork_account_id(db, data.cheatnetwork_account_id),
     )
     db.add(lic)
     db.commit()
@@ -282,6 +485,7 @@ def update_license(
     lic.owner = data.owner
     lic.expired = datetime.strptime(data.expired, "%Y-%m-%d").date()
     lic.active = data.active
+    lic.cheatnetwork_account_id = _resolve_cheatnetwork_account_id(db, data.cheatnetwork_account_id)
     db.commit()
     return {"msg": "License diupdate"}
 
