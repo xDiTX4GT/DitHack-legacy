@@ -495,7 +495,7 @@ def status():
     try:
         headers = {"Authorization": f"Bearer {test_token}"}
         res = requests.get(
-            "https://api-dithack.up.railway.app/quizizz?pin=60492210",
+            "https://api-dithack.up.railway.app/quizizz?pin=03682057",
             headers=headers,
             timeout=5,
         )
