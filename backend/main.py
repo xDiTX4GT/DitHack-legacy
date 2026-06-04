@@ -50,7 +50,7 @@ def get_license_status(lic):
     return "AKTIF"
 
 
-app = FastAPI()
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 # ─── Include admin router ────────────────────────────────────────────────────
 app.include_router(admin_router)
