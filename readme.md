@@ -1,3 +1,7 @@
+TO-DO:
+- Cari Hosting VPS & Domain terbaik.
+- Add payment gateway
+
 **Shows the Answer directly in the Wayground & Kahoot tab!**
 
 **Developer: Adithya Wijaya**
