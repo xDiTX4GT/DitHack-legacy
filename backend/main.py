@@ -51,12 +51,7 @@ def get_license_status(lic):
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-
-# ─── Include admin router ────────────────────────────────────────────────────
 app.include_router(admin_router)
-
-
-# ─── Middleware ──────────────────────────────────────────────────────────────
 
 class ProxyHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -84,9 +79,6 @@ def get_db():
     finally:
         db.close()
 
-
-# ─── Static routes ───────────────────────────────────────────────────────────
-
 app.mount(
     "/static",
     StaticFiles(directory=os.path.join(BASE_DIR, "..", "frontend", "public", "static")),
@@ -107,9 +99,6 @@ def favicon():
 @app.get("/admin")
 def admin_panel():
     return FileResponse(os.path.join(BASE_DIR, "..", "frontend", "public", "admin.html"))
-
-
-# ─── Public license check ────────────────────────────────────────────────────
 
 @app.get("/check/{token}", response_model=schemas.LicenseResponse)
 def check_token(
@@ -135,29 +124,16 @@ def check_token(
         "status": status,
     }
 
-
-# ─── Device-binding helper ────────────────────────────────────────────────────
-
 def _validate_and_bind_device(
     lic: License,
     device_id: str,
     device_name: str,
     db: Session,
 ) -> None:
-    """
-    Enforce 1-token-1-device policy.
-
-    - Jika token belum pernah digunakan (device_id is None) → bind sekarang.
-    - Jika token sudah ter-bind ke device_id yang sama → update last_seen, lanjut.
-    - Jika token sudah ter-bind ke device_id BERBEDA → tolak dengan 409 CONFLICT.
-
-    device_id  : string unik dari client (fingerprint / UUID disimpan di localStorage)
-    device_name: User-Agent string pendek untuk info di admin
-    """
+ 
     now = datetime.utcnow()
 
     if not lic.device_id:
-        # Belum ter-bind → bind sekarang
         lic.device_id   = device_id
         lic.device_name = device_name
         lic.bound_at    = now
@@ -166,19 +142,13 @@ def _validate_and_bind_device(
         return
 
     if lic.device_id == device_id:
-        # Device sama → update last_seen
         lic.last_seen = now
         db.commit()
         return
-
-    # Device berbeda → tolak
     raise HTTPException(
         status_code=409,
         detail="Token sudah digunakan di perangkat lain. Hubungi admin untuk reset.",
     )
-
-
-# ─── Logout endpoint (unbind device dari sisi client) ─────────────────────────
 
 @app.post("/logout")
 def logout_device(
@@ -200,8 +170,6 @@ def logout_device(
 
     if lic.device_id != x_device_id:
         raise HTTPException(status_code=403, detail="Device tidak cocok")
-
-    # Unbind device
     lic.device_id = None
     lic.device_name = None
     lic.bound_at = None
@@ -210,8 +178,6 @@ def logout_device(
     db.commit()
 
     return {"msg": "Logout berhasil"}
-
-# ─── Legacy admin API (keep for backward compat) ─────────────────────────────
 
 @app.get("/api/admin/licenses")
 def get_all(db: Session = Depends(get_db), _: str = Depends(verify_api_key)):
@@ -295,9 +261,6 @@ def update_license(
     db.commit()
     return {"msg": "License diupdate"}
 
-
-# ─── Proxy endpoints with device binding + usage logging ─────────────────────
-
 test_token = os.getenv("TEST_TOKEN")
 CACHE_DURATION = 999999999
 
@@ -341,17 +304,10 @@ def _log_usage(db: Session, license_code: str, endpoint: str, pin: str, status_c
 
 
 def _extract_device_info(authorization: str, x_device_id: str, user_agent: str) -> tuple[str, str]:
-    """
-    Kembalikan (device_id, device_name).
-    Jika client tidak mengirim x-device-id, fallback ke hash ringan dari token+UA
-    supaya backward-compatible dengan script lama.
-    """
+
     if x_device_id and x_device_id.strip():
         did = x_device_id.strip()
     else:
-        # Fallback: pakai token itu sendiri sebagai device_id
-        # (artinya script lama yang tidak kirim header tetap bisa pakai,
-        #  dan setiap token hanya bisa dari satu "anonymous" device)
         import hashlib
         raw = f"{authorization}||{user_agent or ''}"
         did = hashlib.sha256(raw.encode()).hexdigest()[:32]
@@ -381,8 +337,6 @@ def proxy_quizizz(
     if status != "AKTIF":
         _log_usage(db, token, "quizizz", pin, 403)
         raise HTTPException(status_code=403, detail="Token tidak aktif / expired")
-
-    # ── Device binding check ──────────────────────────────────────────────────
     ua = request.headers.get("user-agent", "")
     device_id, device_name = _extract_device_info(authorization, x_device_id, ua)
     try:
@@ -390,8 +344,6 @@ def proxy_quizizz(
     except HTTPException as e:
         _log_usage(db, token, "quizizz", pin, e.status_code)
         raise
-
-    # ── Cache check ───────────────────────────────────────────────────────────
     cached = db.query(CacheQuizizz).filter(CacheQuizizz.pin == pin).first()
     if cached:
         age = datetime.utcnow() - cached.updated_at
@@ -446,8 +398,6 @@ def proxy_kahoot(
     if status != "AKTIF":
         _log_usage(db, token, "kahoot", link, 403)
         raise HTTPException(status_code=403, detail="Token tidak aktif / expired")
-
-    # ── Device binding check ──────────────────────────────────────────────────
     ua = request.headers.get("user-agent", "")
     device_id, device_name = _extract_device_info(authorization, x_device_id, ua)
     try:
@@ -455,8 +405,6 @@ def proxy_kahoot(
     except HTTPException as e:
         _log_usage(db, token, "kahoot", link, e.status_code)
         raise
-
-    # ── Cache check ───────────────────────────────────────────────────────────
     cached = db.query(CacheKahoot).filter(CacheKahoot.pin == link).first()
     if cached:
         age = datetime.utcnow() - cached.updated_at

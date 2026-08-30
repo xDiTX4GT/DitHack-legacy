@@ -27,9 +27,6 @@ API_KEY = os.getenv("API_KEY")
 
 api_key_header = APIKeyHeader(name="x-api-key", auto_error=False)
 
-
-# ─── Helpers ────────────────────────────────────────────────────────────────
-
 def get_db():
     db = SessionLocal()
     try:
@@ -52,7 +49,6 @@ def license_status(lic: License) -> str:
 
 
 def _serialize_license(l: License) -> dict:
-    """Serialisasi License ke dict, termasuk info device binding."""
     return {
         "id": l.id,
         "code": l.code,
@@ -60,7 +56,6 @@ def _serialize_license(l: License) -> dict:
         "expired": str(l.expired),
         "active": l.active,
         "status": license_status(l),
-        # Device binding fields
         "device_id": l.device_id,
         "device_name": l.device_name,
         "bound_at": str(l.bound_at) if l.bound_at else None,
@@ -69,9 +64,6 @@ def _serialize_license(l: License) -> dict:
         "cheatnetwork_account_id": l.cheatnetwork_account_id,
         "cheatnetwork_account_name": l.cheatnetwork_account.name if l.cheatnetwork_account else None,
     }
-
-
-# ─── Auth ────────────────────────────────────────────────────────────────────
 
 class LoginRequest(BaseModel):
     username: str
@@ -313,10 +305,6 @@ def delete_cheatnetwork_account(
         "unlinked_licenses": linked_count,
     }
 
-
-
-# ─── Dashboard Stats ────────────────────────────────────────────────────────
-
 @router.get("/stats/dashboard")
 def dashboard_stats(
     db: Session = Depends(get_db),
@@ -342,8 +330,6 @@ def dashboard_stats(
         .filter(License.active == False)
         .scalar() or 0
     )
-
-    # Device binding stats
     bound_lic = (
         db.query(func.count(License.id))
         .filter(License.device_id != None)
@@ -443,9 +429,6 @@ def top_users(
     )
     return [{"code": r.license_code, "count": r.count} for r in rows]
 
-
-# ─── Licenses ────────────────────────────────────────────────────────────────
-
 @router.get("/licenses")
 def list_licenses(
     db: Session = Depends(get_db),
@@ -532,19 +515,12 @@ def delete_license(
     db.commit()
     return {"msg": "License dihapus"}
 
-
-# ─── Device binding management ───────────────────────────────────────────────
-
 @router.post("/licenses/{code}/reset-device")
 def reset_device_binding(
     code: str,
     db: Session = Depends(get_db),
     _: str = Depends(verify_api_key),
 ):
-    """
-    Reset device binding untuk token tertentu.
-    Setelah di-reset, token bisa digunakan di perangkat baru.
-    """
     lic = db.query(License).filter(License.code == code).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License tidak ditemukan")
@@ -556,7 +532,6 @@ def reset_device_binding(
     lic.device_id   = None
     lic.device_name = None
     lic.bound_at    = None
-    # last_seen tetap disimpan sebagai riwayat
     db.commit()
 
     return {
@@ -571,7 +546,6 @@ def get_device_info(
     db: Session = Depends(get_db),
     _: str = Depends(verify_api_key),
 ):
-    """Ambil info device yang ter-bind ke token tertentu."""
     lic = db.query(License).filter(License.code == code).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License tidak ditemukan")
@@ -584,9 +558,6 @@ def get_device_info(
         "bound_at": str(lic.bound_at) if lic.bound_at else None,
         "last_seen": str(lic.last_seen) if lic.last_seen else None,
     }
-
-
-# ─── Cache ───────────────────────────────────────────────────────────────────
 
 @router.get("/cache/quizizz")
 def cache_quizizz(
@@ -659,9 +630,6 @@ def clear_cache_kahoot(
     db.commit()
     return {"msg": "Semua cache Kahoot dihapus"}
 
-
-# ─── Sales Logs ──────────────────────────────────────────────────────────────
-
 class SaleCreate(BaseModel):
     license_code: str
     owner: str
@@ -717,9 +685,6 @@ def delete_sale(
     db.delete(sale)
     db.commit()
     return {"msg": "Dihapus"}
-
-
-# ─── Usage Logs ──────────────────────────────────────────────────────────────
 
 @router.get("/usage")
 def list_usage(
